@@ -14,6 +14,7 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       DB: bindings.d1({ id: "3ce26599-5828-453b-9550-cbe187fca596" }),
+      MEDIA: bindings.r2({ name: "cj-academy-media" }),
     },
   }),
 });

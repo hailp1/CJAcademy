@@ -9,5 +9,11 @@
       "database_name": "cj-academy-db",
       "database_id": "3ce26599-5828-453b-9550-cbe187fca596"
     }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "cj-academy-media"
+    }
   ]
 }

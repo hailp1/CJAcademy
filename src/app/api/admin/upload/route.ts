@@ -49,7 +49,9 @@ export async function POST(req: Request) {
 
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     const uniqueName = `${Date.now()}_${safeName}`;
-    const relKey = `${folder}/${uniqueName}`;
+    const customName = String(formData.get("exactName") || "").replace(/[^a-zA-Z0-9._-]/g, "");
+    const finalName = customName || uniqueName;
+    const relKey = `${folder}/${finalName}`;
     const buffer = await file.arrayBuffer();
 
     const r2 = await getR2Bucket();
@@ -60,7 +62,7 @@ export async function POST(req: Request) {
     } else {
       const targetDir = path.join(UPLOAD_ROOT, folder);
       await fs.mkdir(targetDir, { recursive: true });
-      await fs.writeFile(path.join(targetDir, uniqueName), Buffer.from(buffer));
+      await fs.writeFile(path.join(targetDir, finalName), Buffer.from(buffer));
     }
 
     const sizeKB = Math.round(buffer.byteLength / 1024);
