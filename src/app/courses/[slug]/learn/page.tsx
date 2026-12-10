@@ -11,8 +11,6 @@ export default async function CourseLearnPage({
   params: Promise<{ slug: string }>;
 }) {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
-
   const { slug } = await params;
   const course = await prisma.course.findUnique({
     where: { slug },
@@ -33,9 +31,11 @@ export default async function CourseLearnPage({
   if (!course) notFound();
 
   const lessonIds = course.chapters.flatMap((ch) => ch.lessons.map((l) => l.id));
-  const progressRows = await prisma.lessonProgress.findMany({
-    where: { userId: user.id, lessonId: { in: lessonIds } },
-  });
+  const progressRows = user
+    ? await prisma.lessonProgress.findMany({
+        where: { userId: user.id, lessonId: { in: lessonIds } },
+      })
+    : [];
 
   const initialProgressMap: Record<string, { watchedSec: number; isCompleted: boolean }> = {};
   for (const row of progressRows) {
@@ -45,10 +45,12 @@ export default async function CourseLearnPage({
     };
   }
 
-  const passedAttempts = await prisma.quizAttempt.findMany({
-    where: { userId: user.id, passed: true, quizId: { in: course.quizzes.map((q) => q.id) } },
-    select: { quizId: true },
-  });
+  const passedAttempts = user
+    ? await prisma.quizAttempt.findMany({
+        where: { userId: user.id, passed: true, quizId: { in: course.quizzes.map((q) => q.id) } },
+        select: { quizId: true },
+      })
+    : [];
 
   return (
     <CoursePlayerClient
