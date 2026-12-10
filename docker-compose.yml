@@ -11,6 +11,26 @@ services:
       - "5432:5432"
     volumes:
       - cj_academy_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cj_academy"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cj-academy-web
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/cj_academy?schema=public
+      AUTH_SECRET: cj-academy-internal-lms-secret-2026-dev
+    ports:
+      - "3000:3000"
 
 volumes:
   cj_academy_pgdata:
