@@ -1,15 +1,11 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
-}
-
-enum Role {
-  ADMIN
-  LEARNER
 }
 
 model User {
@@ -17,7 +13,7 @@ model User {
   name         String
   email        String           @unique
   passwordHash String
-  role         Role             @default(LEARNER)
+  role         String           @default("LEARNER")
   department   String           @default("General")
   createdAt    DateTime         @default(now())
   progress     LessonProgress[]

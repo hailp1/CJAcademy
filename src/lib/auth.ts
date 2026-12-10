@@ -3,7 +3,15 @@ import { cookies } from "next/headers";
 import { prisma } from "./prisma";
 
 const SESSION_COOKIE = "cj_academy_session";
-const SECRET = process.env.AUTH_SECRET || "cj-academy-internal-lms-secret-2026-dev";
+
+function getAuthSecret(): string {
+  const secret = process.env.AUTH_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("AUTH_SECRET environment variable must be set in production");
+  }
+  return "cj-academy-internal-lms-secret-2026-dev";
+}
 
 export interface SessionUser {
   id: string;
@@ -14,7 +22,7 @@ export interface SessionUser {
 }
 
 function sign(payload: string): string {
-  const sig = crypto.createHmac("sha256", SECRET).update(payload).digest("base64url");
+  const sig = crypto.createHmac("sha256", getAuthSecret()).update(payload).digest("base64url");
   return `${payload}.${sig}`;
 }
 
@@ -22,8 +30,10 @@ function verify(token: string): SessionUser | null {
   const parts = token.split(".");
   if (parts.length !== 2) return null;
   const [payload, sig] = parts;
-  const expected = crypto.createHmac("sha256", SECRET).update(payload).digest("base64url");
-  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  const expected = crypto.createHmac("sha256", getAuthSecret()).update(payload).digest("base64url");
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expected);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
   try {
     return JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as SessionUser;
   } catch {
@@ -37,6 +47,7 @@ export async function createSessionCookie(user: SessionUser) {
   const store = await cookies();
   store.set(SESSION_COOKIE, token, {
     httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
@@ -59,5 +70,9 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     where: { id: parsed.id },
     select: { id: true, name: true, email: true, role: true, department: true },
   });
-  return dbUser;
+  if (!dbUser) return null;
+  return {
+    ...dbUser,
+    role: dbUser.role === "ADMIN" ? "ADMIN" : "LEARNER",
+  };
 }

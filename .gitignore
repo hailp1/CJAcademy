@@ -44,3 +44,6 @@ next-env.d.ts
 # large media binaries
 *.mp4
 *.mov
+/dist/
+.vinext/
+.cloudflare/
