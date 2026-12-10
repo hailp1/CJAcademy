@@ -1,5 +1,5 @@
 import type { PrismaClient as PrismaClientType } from "@prisma/client";
-import { PrismaClient as WasmPrismaClient } from "@prisma/client/edge";
+import { PrismaClient as WasmPrismaClient } from "@prisma/client/wasm";
 import { PrismaD1 } from "@prisma/adapter-d1";
 
 const globalForPrisma = globalThis as unknown as {
