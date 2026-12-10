@@ -1,8 +1,9 @@
-import { PrismaClient } from "@prisma/client";
+import type { PrismaClient as PrismaClientType } from "@prisma/client";
+import { PrismaClient as WasmPrismaClient } from "@prisma/client/wasm";
 import { PrismaD1 } from "@prisma/adapter-d1";
 
 const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined;
+  prisma: PrismaClientType | undefined;
 };
 
 async function getCloudflareD1(): Promise<unknown | null> {
@@ -14,14 +15,15 @@ async function getCloudflareD1(): Promise<unknown | null> {
   }
 }
 
-export async function getDb(): Promise<PrismaClient> {
+export async function getDb(): Promise<PrismaClientType> {
   const d1 = await getCloudflareD1();
   if (d1) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const adapter = new PrismaD1(d1 as any);
-    return new PrismaClient({ adapter });
+    return new WasmPrismaClient({ adapter }) as unknown as PrismaClientType;
   }
   if (!globalForPrisma.prisma) {
+    const { PrismaClient } = await import("@prisma/client");
     globalForPrisma.prisma = new PrismaClient({
       log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
     });
@@ -31,7 +33,7 @@ export async function getDb(): Promise<PrismaClient> {
 
 // Transparent async-resolving Proxy so all `await prisma.model.method(...)`
 // calls automatically bind to Cloudflare D1 when running in Workers.
-export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
+export const prisma: PrismaClientType = new Proxy({} as PrismaClientType, {
   get(_target, modelProp) {
     return new Proxy(
       {},
