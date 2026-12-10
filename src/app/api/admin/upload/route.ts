@@ -3,7 +3,7 @@ import path from "path";
 import fs from "fs/promises";
 import { getCurrentUser } from "@/lib/auth";
 
-export const UPLOAD_ROOT = process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads");
+const UPLOAD_ROOT = process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads");
 
 export async function POST(req: Request) {
   const user = await getCurrentUser();
