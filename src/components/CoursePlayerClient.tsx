@@ -142,10 +142,10 @@ export function CoursePlayerClient({
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/"
-            className="flex shrink-0 items-center gap-1.5 rounded-md bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
+            className="flex shrink-0 items-center gap-2 rounded-md bg-white px-2.5 py-1 text-xs font-extrabold text-[#0F2942] transition hover:bg-slate-100"
           >
-            <GraduationCap className="h-4 w-4 text-amber-400" />
-            <span className="hidden sm:inline">CJ Academy</span>
+            <img src="/cj-logo.svg" alt="CJ Foods" className="h-5 w-auto" />
+            <span className="hidden sm:inline">Foods <span className="text-[#0056D2]">Academy</span></span>
           </Link>
           <span className="text-slate-400">/</span>
           <h1 className="truncate text-sm font-bold text-white">{course.title}</h1>

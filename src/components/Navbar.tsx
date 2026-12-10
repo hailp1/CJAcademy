@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { Search, BookOpen, BarChart3, LogOut, ChevronDown, GraduationCap } from "lucide-react";
+import { Search, BookOpen, BarChart3, LogOut, ChevronDown } from "lucide-react";
 
 interface NavbarProps {
   user: {
@@ -65,15 +65,13 @@ export function Navbar({ user }: NavbarProps) {
         {/* Left: Brand + Search */}
         <div className="flex flex-1 items-center gap-6">
           <Link href="/" className="flex shrink-0 items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0056D2] text-white shadow-sm">
-              <GraduationCap className="h-5 w-5" />
-            </div>
+            <img src="/cj-logo.svg" alt="CJ Foods" className="h-9 w-auto" />
             <div className="leading-none">
-              <span className="text-xl font-extrabold tracking-tight text-[#0056D2]">
-                CJ Academy
+              <span className="text-xl font-extrabold tracking-tight text-[#0F2942]">
+                Foods <span className="text-[#0056D2]">Academy</span>
               </span>
               <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-widest text-slate-400">
-                Corporate Learning
+                CJ Foods Việt Nam
               </span>
             </div>
           </Link>

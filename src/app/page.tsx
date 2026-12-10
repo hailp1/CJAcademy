@@ -192,6 +192,60 @@ export default async function HomePage({
         </div>
       </section>
 
+      {/* Role-Based Learning Paths (Coursera-style Section) */}
+      <section className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
+        <div className="mb-5">
+          <h2 className="text-xl font-extrabold text-slate-900">Lộ trình Đào tạo theo Vai trò</h2>
+          <p className="mt-0.5 text-sm text-slate-500">
+            Chọn lộ trình chuẩn hoá năng lực theo vị trí công việc tại CJ Foods Việt Nam
+          </p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          <Link
+            href="/?category=K%E1%BB%B9%20n%C4%83ng%20B%C3%A1n%20h%C3%A0ng%20(GT%2FMT)"
+            className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-[#0056D2] hover:shadow-md"
+          >
+            <span className="inline-block rounded bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-[#0056D2]">
+              SALES REPRESENTATIVE (GT/MT)
+            </span>
+            <h3 className="mt-2.5 text-base font-bold text-slate-900">
+              Nhân viên Kinh doanh Thực địa
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+              Thành thạo Quy trình Bán hàng 5 Bước, Hiểu Bộ Sản phẩm Bibigo/Cầu Tre &amp; Chính sách KPI.
+            </p>
+          </Link>
+          <Link
+            href="/?category=Qu%E1%BA%A3n%20l%C3%BD%20%26%20Coaching"
+            className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-[#0056D2] hover:shadow-md"
+          >
+            <span className="inline-block rounded bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700">
+              SUPERVISOR / ASM
+            </span>
+            <h3 className="mt-2.5 text-base font-bold text-slate-900">
+              Giám sát &amp; Quản lý Vùng
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+              Làm chủ Quy trình Coaching ABCD ngoài thị trường, Quản lý Lãnh thổ &amp; Tối ưu tuyến MCP.
+            </p>
+          </Link>
+          <Link
+            href="/?category=Trade%20Marketing"
+            className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-[#0056D2] hover:shadow-md"
+          >
+            <span className="inline-block rounded bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+              TRADE MARKETING &amp; MERCHANDISING
+            </span>
+            <h3 className="mt-2.5 text-base font-bold text-slate-900">
+              Trưng bày &amp; Kích hoạt Điểm bán
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+              Chuẩn hoá trưng bày tủ mát/tủ đông, quản lý POSM và triển khai chương trình khuyến mãi hiệu quả.
+            </p>
+          </Link>
+        </div>
+      </section>
+
       {/* Catalog Section */}
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -252,8 +306,8 @@ export default async function HomePage({
 
                   <div className="relative z-10 flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 rounded-md bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#0F2942] shadow-xs">
-                      <GraduationCap className="h-3.5 w-3.5 text-[#0056D2]" />
-                      CJ ACADEMY
+                      <img src="/cj-logo.svg" alt="CJ" className="h-4 w-auto" />
+                      Foods Academy
                     </span>
                     {quizPassed && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[11px] font-bold text-white">

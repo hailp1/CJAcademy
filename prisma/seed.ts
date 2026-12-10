@@ -27,13 +27,13 @@ async function main() {
 
   const admin = await prisma.user.upsert({
     where: { email: "admin@cjacademy.local" },
-    update: { name: "L&D Manager — CJ Foods VN", department: "Training & Capability" },
+    update: { name: "SE - CJ Foods VN", department: "Sales Excellence (SE)" },
     create: {
-      name: "L&D Manager — CJ Foods VN",
+      name: "SE - CJ Foods VN",
       email: "admin@cjacademy.local",
       passwordHash: adminHash,
       role: "ADMIN",
-      department: "Training & Capability",
+      department: "Sales Excellence (SE)",
     },
   });
 

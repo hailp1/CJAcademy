@@ -39,11 +39,13 @@ export default function LoginPage() {
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-[#F8FAFC] px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#0F2942] text-amber-400">
-            <GraduationCap className="h-7 w-7" />
+          <div className="mx-auto mb-3 flex items-center justify-center gap-2.5">
+            <img src="/cj-logo.svg" alt="CJ Foods" className="h-10 w-auto" />
+            <span className="text-2xl font-extrabold tracking-tight text-[#0F2942]">
+              Foods <span className="text-[#0056D2]">Academy</span>
+            </span>
           </div>
-          <h1 className="text-2xl font-bold text-[#0F2942]">CJ Academy</h1>
-          <p className="mt-1 text-sm text-slate-500">Hệ thống Đào tạo & Kiểm tra Nội bộ</p>
+          <p className="mt-1 text-sm text-slate-500">Hệ thống Đào tạo &amp; Kiểm tra Nội bộ CJ Foods VN</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -108,7 +110,7 @@ export default function LoginPage() {
               }}
               className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-left text-xs transition hover:border-[#0F2942]"
             >
-              <span className="block font-bold text-[#0F2942]">Admin / Quản lý</span>
+              <span className="block font-bold text-[#0F2942]">SE - CJ Foods VN (Admin)</span>
               <span className="text-[11px] text-slate-500">admin@cjacademy.local</span>
             </button>
             <button
