@@ -18,14 +18,24 @@ export default async function AdminPage() {
     orderBy: { createdAt: "desc" },
   });
 
-  const learners = await prisma.user.findMany({
-    where: { role: "LEARNER" },
+  const allUsers = await prisma.user.findMany({
     include: {
       progress: true,
-      attempts: true,
+      attempts: {
+        include: {
+          quiz: {
+            include: {
+              course: { select: { title: true, slug: true } },
+            },
+          },
+        },
+        orderBy: { completedAt: "desc" },
+      },
     },
     orderBy: { name: "asc" },
   });
+
+  const learners = allUsers.filter((u) => u.role === "LEARNER");
 
   const totalLessons = courses.reduce(
     (sum, c) => sum + c.chapters.reduce((s, ch) => s + ch.lessons.length, 0),
@@ -39,10 +49,13 @@ export default async function AdminPage() {
     );
     const bestScore =
       l.attempts.length > 0 ? Math.max(...l.attempts.map((a) => a.score)) : null;
+    const passedCourses = new Set(
+      l.attempts.filter((a) => a.passed).map((a) => a.quiz.course.slug)
+    ).size;
     const lastActive =
       l.progress.length > 0
         ? l.progress
-            .map((p) => p.lastWatchedAt)
+            .map((p) => new Date(p.lastWatchedAt))
             .sort((a, b) => b.getTime() - a.getTime())[0]
             .toISOString()
         : null;
@@ -56,6 +69,7 @@ export default async function AdminPage() {
       totalLessons,
       totalWatchMin,
       attemptsCount: l.attempts.length,
+      passedCourses,
       bestScore,
       lastActive,
     };
@@ -78,17 +92,52 @@ export default async function AdminPage() {
       title: c.title,
       slug: c.slug,
       category: c.category,
+      instructor: c.instructor,
+      description: c.description,
+      thumbnailUrl: c.thumbnailUrl,
+      isPublished: c.isPublished,
       chaptersCount: c.chapters.length,
       lessonsCount: lessons.length,
+      quizzesCount: c.quizzes.length,
       avgCompletionPct,
       quizPassCount: passedUserIds.size,
     };
   });
 
+  const userRows = allUsers.map((u) => ({
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    role: (u.role === "ADMIN" ? "ADMIN" : "LEARNER") as "ADMIN" | "LEARNER",
+    department: u.department,
+    completedLessons: u.progress.filter((p) => p.isCompleted).length,
+    attemptsCount: u.attempts.length,
+    createdAt: new Date(u.createdAt).toISOString(),
+  }));
+
+  const quizAttempts = allUsers
+    .flatMap((u) =>
+      u.attempts.map((a) => ({
+        id: a.id,
+        userName: u.name,
+        userEmail: u.email,
+        department: u.department,
+        courseTitle: a.quiz.course.title,
+        quizTitle: a.quiz.title,
+        score: a.score,
+        passed: a.passed,
+        completedAt: new Date(a.completedAt).toISOString(),
+      }))
+    )
+    .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime());
+
   return (
     <AdminDashboardClient
+      currentUserId={user.id}
       learners={learnerStats}
       courses={courseStats}
+      users={userRows}
+      quizAttempts={quizAttempts}
       totalLessons={totalLessons}
     />
   );

@@ -35,6 +35,38 @@ export async function POST(req: Request) {
   return NextResponse.json({ user: created });
 }
 
+export async function PATCH(req: Request) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "ADMIN") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const { id, name, department, role, password } = await req.json();
+  if (!id) {
+    return NextResponse.json({ error: "Thiếu ID tài khoản" }, { status: 400 });
+  }
+
+  if (id === user.id && role && role !== "ADMIN") {
+    return NextResponse.json({ error: "Không thể tự hạ quyền tài khoản đang đăng nhập" }, { status: 400 });
+  }
+
+  const data: Record<string, string> = {};
+  if (name !== undefined) data.name = String(name).trim();
+  if (department !== undefined) data.department = String(department).trim();
+  if (role !== undefined) data.role = role === "ADMIN" ? "ADMIN" : "LEARNER";
+  if (password && String(password).trim().length >= 6) {
+    data.passwordHash = await bcrypt.hash(String(password).trim(), 10);
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: String(id) },
+    data,
+    select: { id: true, name: true, email: true, department: true, role: true },
+  });
+
+  return NextResponse.json({ user: updated });
+}
+
 export async function DELETE(req: Request) {
   const user = await getCurrentUser();
   if (!user || user.role !== "ADMIN") {
@@ -44,6 +76,6 @@ export async function DELETE(req: Request) {
   if (!id || id === user.id) {
     return NextResponse.json({ error: "Không thể xoá tài khoản đang đăng nhập" }, { status: 400 });
   }
-  await prisma.user.delete({ where: { id } });
+  await prisma.user.delete({ where: { id: String(id) } });
   return NextResponse.json({ ok: true });
 }

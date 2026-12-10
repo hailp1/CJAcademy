@@ -9,7 +9,19 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { title, category, description, instructor, chapterTitle, lessonTitle, videoUrl, durationSec, attachmentTitle, attachmentUrl } = await req.json();
+    const {
+      title,
+      category,
+      description,
+      instructor,
+      thumbnailUrl,
+      chapterTitle,
+      lessonTitle,
+      videoUrl,
+      durationSec,
+      attachmentTitle,
+      attachmentUrl,
+    } = await req.json();
     if (!title || !category) {
       return NextResponse.json({ error: "Thiếu tiêu đề hoặc danh mục khoá học" }, { status: 400 });
     }
@@ -30,7 +42,8 @@ export async function POST(req: Request) {
         slug,
         category: String(category),
         description: String(description || ""),
-        instructor: String(instructor || "CJ Academy"),
+        instructor: String(instructor || "SE - CJ Foods VN"),
+        thumbnailUrl: thumbnailUrl ? String(thumbnailUrl) : null,
         isPublished: true,
         chapters: chapterTitle
           ? {
@@ -43,20 +56,24 @@ export async function POST(req: Request) {
                         create: [
                           {
                             title: String(lessonTitle),
-                            videoUrl: String(videoUrl || "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"),
+                            videoUrl: String(
+                              videoUrl ||
+                                "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
+                            ),
                             durationSec: Number(durationSec) || 60,
                             orderIndex: 1,
-                            attachments: attachmentTitle && attachmentUrl
-                              ? {
-                                  create: [
-                                    {
-                                      title: String(attachmentTitle),
-                                      fileUrl: String(attachmentUrl),
-                                      fileType: "PDF",
-                                    },
-                                  ],
-                                }
-                              : undefined,
+                            attachments:
+                              attachmentTitle && attachmentUrl
+                                ? {
+                                    create: [
+                                      {
+                                        title: String(attachmentTitle),
+                                        fileUrl: String(attachmentUrl),
+                                        fileType: "PDF",
+                                      },
+                                    ],
+                                  }
+                                : undefined,
                           },
                         ],
                       }
@@ -72,5 +89,56 @@ export async function POST(req: Request) {
   } catch (err) {
     console.error("Create course error:", err);
     return NextResponse.json({ error: "Không thể tạo khoá học" }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: Request) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "ADMIN") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  try {
+    const { id, title, category, description, instructor, thumbnailUrl, isPublished } = await req.json();
+    if (!id) {
+      return NextResponse.json({ error: "Thiếu ID khoá học" }, { status: 400 });
+    }
+
+    const data: Record<string, unknown> = {};
+    if (title !== undefined) data.title = String(title).trim();
+    if (category !== undefined) data.category = String(category).trim();
+    if (description !== undefined) data.description = String(description);
+    if (instructor !== undefined) data.instructor = String(instructor).trim();
+    if (thumbnailUrl !== undefined) data.thumbnailUrl = thumbnailUrl ? String(thumbnailUrl) : null;
+    if (isPublished !== undefined) data.isPublished = Boolean(isPublished);
+
+    const course = await prisma.course.update({
+      where: { id: String(id) },
+      data,
+    });
+
+    return NextResponse.json({ course });
+  } catch (err) {
+    console.error("Update course error:", err);
+    return NextResponse.json({ error: "Không thể cập nhật khoá học" }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: Request) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "ADMIN") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  try {
+    const { id } = await req.json();
+    if (!id) {
+      return NextResponse.json({ error: "Thiếu ID khoá học" }, { status: 400 });
+    }
+    await prisma.course.delete({ where: { id: String(id) } });
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error("Delete course error:", err);
+    return NextResponse.json({ error: "Không thể xoá khoá học" }, { status: 500 });
   }
 }

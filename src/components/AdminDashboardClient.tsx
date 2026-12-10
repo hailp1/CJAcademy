@@ -12,6 +12,15 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
+  Search,
+  Edit3,
+  Trash2,
+  Eye,
+  EyeOff,
+  Shield,
+  ClipboardCheck,
+  BarChart3,
+  Upload,
 } from "lucide-react";
 
 interface LearnerStat {
@@ -23,6 +32,7 @@ interface LearnerStat {
   totalLessons: number;
   totalWatchMin: number;
   attemptsCount: number;
+  passedCourses: number;
   bestScore: number | null;
   lastActive: string | null;
 }
@@ -32,23 +42,82 @@ interface CourseStat {
   title: string;
   slug: string;
   category: string;
+  instructor: string;
+  description: string;
+  thumbnailUrl: string | null;
+  isPublished: boolean;
   chaptersCount: number;
   lessonsCount: number;
+  quizzesCount: number;
   avgCompletionPct: number;
   quizPassCount: number;
 }
 
+interface UserRow {
+  id: string;
+  name: string;
+  email: string;
+  role: "ADMIN" | "LEARNER";
+  department: string;
+  completedLessons: number;
+  attemptsCount: number;
+  createdAt: string;
+}
+
+interface QuizAttemptRow {
+  id: string;
+  userName: string;
+  userEmail: string;
+  department: string;
+  courseTitle: string;
+  quizTitle: string;
+  score: number;
+  passed: boolean;
+  completedAt: string;
+}
+
+type AdminTab = "overview" | "courses" | "users" | "attempts";
+
 export function AdminDashboardClient({
+  currentUserId,
   learners,
   courses,
+  users,
+  quizAttempts,
   totalLessons,
 }: {
+  currentUserId: string;
   learners: LearnerStat[];
   courses: CourseStat[];
+  users: UserRow[];
+  quizAttempts: QuizAttemptRow[];
   totalLessons: number;
 }) {
   const router = useRouter();
-  const [showModal, setShowModal] = useState(false);
+  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+
+  // Search & filter states
+  const [learnerQuery, setLearnerQuery] = useState("");
+  const [deptFilter, setDeptFilter] = useState("ALL");
+  const [userQuery, setUserQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<"ALL" | "ADMIN" | "LEARNER">("ALL");
+
+  // Course modals
+  const [showCreateCourse, setShowCreateCourse] = useState(false);
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("Quy trình Bán hàng & Thực thi Thị trường (GT)");
+  const [instructor, setInstructor] = useState("SE - CJ Foods VN");
+  const [description, setDescription] = useState("");
+  const [thumbnailUrl, setThumbnailUrl] = useState("");
+  const [chapterTitle, setChapterTitle] = useState("Chương 1: Tổng quan");
+  const [lessonTitle, setLessonTitle] = useState("1.1 Bài mở đầu");
+  const [videoUrl, setVideoUrl] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const [editingCourse, setEditingCourse] = useState<CourseStat | null>(null);
+  const [uploadingThumb, setUploadingThumb] = useState(false);
+
+  // User modals
   const [showUserModal, setShowUserModal] = useState(false);
   const [uName, setUName] = useState("");
   const [uEmail, setUEmail] = useState("");
@@ -56,13 +125,9 @@ export function AdminDashboardClient({
   const [uDept, setUDept] = useState("GT Sales — Miền Nam");
   const [uRole, setURole] = useState<"LEARNER" | "ADMIN">("LEARNER");
   const [uError, setUError] = useState("");
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("Nghiên cứu & Tư duy");
-  const [description, setDescription] = useState("");
-  const [chapterTitle, setChapterTitle] = useState("Chương 1: Tổng quan");
-  const [lessonTitle, setLessonTitle] = useState("1.1 Bài mở đầu");
-  const [videoUrl, setVideoUrl] = useState("");
-  const [saving, setSaving] = useState(false);
+
+  const [editingUser, setEditingUser] = useState<UserRow | null>(null);
+  const [editUserPassword, setEditUserPassword] = useState("");
 
   const avgTeamPct =
     learners.length > 0 && totalLessons > 0
@@ -72,6 +137,168 @@ export function AdminDashboardClient({
             100
         )
       : 0;
+
+  const totalCertificates = learners.reduce((a, l) => a + l.passedCourses, 0);
+  const departments = Array.from(new Set(learners.map((l) => l.department))).filter(Boolean);
+
+  const filteredLearners = learners.filter((l) => {
+    const matchDept = deptFilter === "ALL" || l.department === deptFilter;
+    const q = learnerQuery.trim().toLowerCase();
+    const matchQ =
+      !q ||
+      l.name.toLowerCase().includes(q) ||
+      l.email.toLowerCase().includes(q) ||
+      l.department.toLowerCase().includes(q);
+    return matchDept && matchQ;
+  });
+
+  const filteredUsers = users.filter((u) => {
+    const matchRole = roleFilter === "ALL" || u.role === roleFilter;
+    const q = userQuery.trim().toLowerCase();
+    const matchQ =
+      !q ||
+      u.name.toLowerCase().includes(q) ||
+      u.email.toLowerCase().includes(q) ||
+      u.department.toLowerCase().includes(q);
+    return matchRole && matchQ;
+  });
+
+  function exportCsv() {
+    const headers = [
+      "Họ tên",
+      "Email",
+      "Phòng ban",
+      "Bài đã học",
+      "Tổng bài học",
+      "Tỷ lệ (%)",
+      "Thời lượng xem (phút)",
+      "Số lượt thi",
+      "Điểm cao nhất (%)",
+      "Chứng chỉ đạt",
+    ];
+    const rows = filteredLearners.map((l) => [
+      l.name,
+      l.email,
+      l.department,
+      l.completedLessons,
+      l.totalLessons,
+      l.totalLessons > 0 ? Math.round((l.completedLessons / l.totalLessons) * 100) : 0,
+      l.totalWatchMin,
+      l.attemptsCount,
+      l.bestScore ?? "",
+      l.passedCourses,
+    ]);
+    const csv =
+      "\uFEFF" +
+      [headers, ...rows]
+        .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `cj_academy_tracking_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function handleUploadThumb(file: File, onDone: (url: string) => void) {
+    setUploadingThumb(true);
+    try {
+      const fd = new FormData();
+      fd.append("folder", "images");
+      fd.append("file", file);
+      const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (res.ok && data.url) {
+        onDone(data.url);
+      } else {
+        alert(data.error || "Upload ảnh thất bại");
+      }
+    } finally {
+      setUploadingThumb(false);
+    }
+  }
+
+  async function handleCreateCourse(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/courses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          category,
+          instructor,
+          description,
+          thumbnailUrl: thumbnailUrl || null,
+          chapterTitle,
+          lessonTitle,
+          videoUrl,
+        }),
+      });
+      if (res.ok) {
+        setShowCreateCourse(false);
+        setTitle("");
+        setDescription("");
+        setThumbnailUrl("");
+        setVideoUrl("");
+        router.refresh();
+      } else {
+        const d = await res.json();
+        alert(d.error || "Không thể tạo khóa học");
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleUpdateCourse(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingCourse) return;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/courses", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editingCourse.id,
+          title: editingCourse.title,
+          category: editingCourse.category,
+          instructor: editingCourse.instructor,
+          description: editingCourse.description,
+          thumbnailUrl: editingCourse.thumbnailUrl,
+          isPublished: editingCourse.isPublished,
+        }),
+      });
+      if (res.ok) {
+        setEditingCourse(null);
+        router.refresh();
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleTogglePublish(c: CourseStat) {
+    await fetch("/api/admin/courses", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: c.id, isPublished: !c.isPublished }),
+    });
+    router.refresh();
+  }
+
+  async function handleDeleteCourse(c: CourseStat) {
+    if (!confirm(`Xoá vĩnh viễn khoá học "${c.title}"? Toàn bộ chương, bài học và lượt thi sẽ bị xoá.`)) return;
+    await fetch("/api/admin/courses", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: c.id }),
+    });
+    router.refresh();
+  }
 
   async function handleCreateUser(e: React.FormEvent) {
     e.preventDefault();
@@ -98,249 +325,721 @@ export function AdminDashboardClient({
     router.refresh();
   }
 
-  async function handleCreateCourse(e: React.FormEvent) {
+  async function handleUpdateUser(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
-    try {
-      const res = await fetch("/api/admin/courses", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title,
-          category,
-          description,
-          chapterTitle,
-          lessonTitle,
-          videoUrl,
-        }),
-      });
-      if (res.ok) {
-        setShowModal(false);
-        setTitle("");
-        setDescription("");
-        router.refresh();
-      }
-    } finally {
-      setSaving(false);
+    if (!editingUser) return;
+    const res = await fetch("/api/admin/users", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: editingUser.id,
+        name: editingUser.name,
+        department: editingUser.department,
+        role: editingUser.role,
+        password: editUserPassword || undefined,
+      }),
+    });
+    if (res.ok) {
+      setEditingUser(null);
+      setEditUserPassword("");
+      router.refresh();
+    } else {
+      const d = await res.json();
+      alert(d.error || "Lỗi cập nhật tài khoản");
+    }
+  }
+
+  async function handleDeleteUser(u: UserRow) {
+    if (!confirm(`Xoá tài khoản ${u.name} (${u.email})?`)) return;
+    const res = await fetch("/api/admin/users", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: u.id }),
+    });
+    if (res.ok) {
+      router.refresh();
+    } else {
+      const d = await res.json();
+      alert(d.error || "Không thể xoá tài khoản");
     }
   }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      {/* Header */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F2942]">Quản trị & Tracking CJ Academy</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Theo dõi chi tiết tiến độ xem clip, điểm bài test của từng thành viên và quản lý khoá học.
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-[#0056D2]">
+            <Shield className="h-3.5 w-3.5" />
+            LMS Admin Portal • SE - CJ Foods VN
+          </span>
+          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#0F2942] sm:text-3xl">
+            Quản trị Đào tạo &amp; Tracking Nhân sự
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Quản lý khóa học, phân quyền học viên, theo dõi tiến độ video, điểm thi và chứng chỉ toàn hệ thống.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2.5">
-          <a
-            href="/api/admin/tracking"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[#0F2942] hover:bg-slate-50"
-          >
-            <Download className="h-4 w-4" /> Xuất CSV Tracking
-          </a>
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={() => setShowUserModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#0056D2] bg-white px-4 py-2 text-xs font-semibold text-[#0056D2] hover:bg-[#F0F6FF]"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
           >
-            <Users className="h-4 w-4" /> Thêm Học viên
+            <Users className="h-4 w-4 text-[#0056D2]" />
+            + Thêm nhân sự
           </button>
           <button
-            onClick={() => setShowModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2942] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173B5E]"
+            onClick={() => setShowCreateCourse(true)}
+            className="inline-flex items-center gap-2 rounded-lg bg-[#0056D2] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#00419E]"
           >
-            <PlusCircle className="h-4 w-4" /> Thêm Khoá học mới
+            <PlusCircle className="h-4 w-4" />
+            Tạo khóa học mới
           </button>
         </div>
       </div>
 
       {/* KPI Cards */}
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>HỌC VIÊN NỘI BỘ</span>
-            <Users className="h-4 w-4 text-[#0F2942]" />
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Học viên hoạt động
+            <Users className="h-4 w-4 text-[#0056D2]" />
           </div>
-          <div className="mt-2 text-2xl font-extrabold text-[#0F2942]">{learners.length}</div>
+          <p className="mt-2 text-3xl font-extrabold text-[#0F2942]">{learners.length}</p>
+          <p className="mt-1 text-xs text-slate-500">Tổng {users.length} tài khoản (gồm Admin)</p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>KHOÁ HỌC ĐANG MỞ</span>
-            <BookOpen className="h-4 w-4 text-amber-600" />
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Khóa học &amp; Bài giảng
+            <BookOpen className="h-4 w-4 text-[#0056D2]" />
           </div>
-          <div className="mt-2 text-2xl font-extrabold text-[#0F2942]">{courses.length}</div>
+          <p className="mt-2 text-3xl font-extrabold text-[#0F2942]">{courses.length}</p>
+          <p className="mt-1 text-xs text-slate-500">
+            {totalLessons} clip bài giảng • {courses.filter((c) => c.isPublished).length} đang mở
+          </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>HOÀN THÀNH TRUNG BÌNH</span>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Hoàn thành trung bình
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           </div>
-          <div className="mt-2 text-2xl font-extrabold text-emerald-700">{avgTeamPct}%</div>
+          <p className="mt-2 text-3xl font-extrabold text-emerald-700">{avgTeamPct}%</p>
+          <p className="mt-1 text-xs text-slate-500">Tỷ lệ xem &gt;= 80% thời lượng video</p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>LƯỢT ĐẠT TEST CUỐI KHOÁ</span>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Chứng chỉ đã cấp
             <Award className="h-4 w-4 text-amber-500" />
           </div>
-          <div className="mt-2 text-2xl font-extrabold text-[#0F2942]">
-            {courses.reduce((a, c) => a + c.quizPassCount, 0)}
-          </div>
+          <p className="mt-2 text-3xl font-extrabold text-[#0F2942]">{totalCertificates}</p>
+          <p className="mt-1 text-xs text-slate-500">{quizAttempts.length} lượt làm bài kiểm tra</p>
         </div>
       </div>
 
-      {/* Learner Tracking Table */}
-      <div className="mb-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-200 px-6 py-4">
-          <h2 className="text-base font-bold text-[#0F2942]">Tracking Chi tiết Học viên</h2>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
-              <tr>
-                <th className="px-6 py-3">Học viên</th>
-                <th className="px-6 py-3">Phòng ban</th>
-                <th className="px-6 py-3">Tiến độ bài học</th>
-                <th className="px-6 py-3">Thời lượng xem</th>
-                <th className="px-6 py-3">Điểm Test cao nhất</th>
-                <th className="px-6 py-3">Hoạt động gần nhất</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {learners.map((l) => {
-                const pct =
-                  l.totalLessons > 0 ? Math.round((l.completedLessons / l.totalLessons) * 100) : 0;
-                return (
-                  <tr key={l.id} className="hover:bg-slate-50/70">
-                    <td className="px-6 py-3.5">
-                      <div className="font-semibold text-[#0F2942]">{l.name}</div>
-                      <div className="text-xs text-slate-500">{l.email}</div>
-                    </td>
-                    <td className="px-6 py-3.5 text-xs font-medium text-slate-700">{l.department}</td>
-                    <td className="px-6 py-3.5">
-                      <div className="flex items-center gap-2">
-                        <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-100">
-                          <div
-                            className="h-full rounded-full bg-emerald-600"
-                            style={{ width: `${pct}%` }}
-                          />
+      {/* Navigation Tabs */}
+      <div className="mb-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        {[
+          { id: "overview", label: "Tracking Học viên & Báo cáo", icon: BarChart3 },
+          { id: "courses", label: `Quản lý Khóa học (${courses.length})`, icon: BookOpen },
+          { id: "users", label: `Nhân sự & Phân quyền (${users.length})`, icon: Users },
+          { id: "attempts", label: `Lịch sử Thi & Chứng chỉ (${quizAttempts.length})`, icon: ClipboardCheck },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as AdminTab)}
+              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                active
+                  ? "bg-[#0F2942] text-white shadow-xs"
+                  : "bg-white text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: OVERVIEW & LEARNER TRACKING */}
+      {activeTab === "overview" && (
+        <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative">
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <input
+                  value={learnerQuery}
+                  onChange={(e) => setLearnerQuery(e.target.value)}
+                  placeholder="Tìm tên hoặc email học viên..."
+                  className="rounded-lg border border-slate-300 py-1.5 pl-9 pr-3 text-sm outline-none focus:border-[#0056D2]"
+                />
+              </div>
+              <select
+                value={deptFilter}
+                onChange={(e) => setDeptFilter(e.target.value)}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-[#0056D2]"
+              >
+                <option value="ALL">Tất cả phòng ban / kênh</option>
+                {departments.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button
+              onClick={exportCsv}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              <Download className="h-4 w-4 text-[#0056D2]" />
+              Xuất CSV Báo cáo
+            </button>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-5 py-3">Học viên</th>
+                  <th className="px-5 py-3">Phòng ban / Kênh</th>
+                  <th className="px-5 py-3">Tiến độ bài học</th>
+                  <th className="px-5 py-3">Thời gian học</th>
+                  <th className="px-5 py-3">Điểm Quiz cao nhất</th>
+                  <th className="px-5 py-3">Chứng chỉ</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredLearners.map((l) => {
+                  const pct =
+                    l.totalLessons > 0 ? Math.round((l.completedLessons / l.totalLessons) * 100) : 0;
+                  return (
+                    <tr key={l.id} className="hover:bg-slate-50/70">
+                      <td className="px-5 py-3.5">
+                        <p className="font-semibold text-slate-900">{l.name}</p>
+                        <p className="text-xs text-slate-500">{l.email}</p>
+                      </td>
+                      <td className="px-5 py-3.5 text-slate-600">{l.department}</td>
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="h-2 w-28 overflow-hidden rounded-full bg-slate-200">
+                            <div
+                              className="h-full rounded-full bg-[#0056D2]"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="text-xs font-bold text-[#0F2942]">
+                            {l.completedLessons}/{l.totalLessons} ({pct}%)
+                          </span>
                         </div>
-                        <span className="text-xs font-bold text-[#0F2942]">
-                          {l.completedLessons}/{l.totalLessons} ({pct}%)
+                      </td>
+                      <td className="px-5 py-3.5 text-slate-600">
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3.5 w-3.5 text-slate-400" />
+                          {l.totalWatchMin} phút
                         </span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-3.5 text-xs text-slate-600">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5 text-slate-400" /> {l.totalWatchMin} phút
-                      </span>
-                    </td>
-                    <td className="px-6 py-3.5">
-                      {l.bestScore !== null ? (
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                            l.bestScore >= 80
-                              ? "bg-emerald-100 text-emerald-700"
-                              : "bg-amber-100 text-amber-800"
-                          }`}
-                        >
-                          {l.bestScore}% ({l.attemptsCount} lượt)
-                        </span>
-                      ) : (
-                        <span className="text-xs text-slate-400">Chưa làm test</span>
-                      )}
-                    </td>
-                    <td className="px-6 py-3.5 text-xs text-slate-500">
-                      {l.lastActive ? new Date(l.lastActive).toLocaleString("vi-VN") : "Chưa học"}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        {l.bestScore !== null ? (
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                              l.bestScore >= 80
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-amber-50 text-amber-700"
+                            }`}
+                          >
+                            {l.bestScore}% ({l.attemptsCount} lượt)
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-400">Chưa thi</span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        {l.passedCourses > 0 ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-[#0056D2]">
+                            <Award className="h-3.5 w-3.5" />
+                            {l.passedCourses} chứng chỉ
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {filteredLearners.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-5 py-8 text-center text-sm text-slate-500">
+                      Không tìm thấy học viên phù hợp.
                     </td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Course Analytics Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-200 px-6 py-4">
-          <h2 className="text-base font-bold text-[#0F2942]">Hiệu quả các Khoá học</h2>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
-              <tr>
-                <th className="px-6 py-3">Khoá học</th>
-                <th className="px-6 py-3">Danh mục</th>
-                <th className="px-6 py-3">Cấu trúc</th>
-                <th className="px-6 py-3">Hoàn thành TB</th>
-                <th className="px-6 py-3">Đạt Test</th>
-                <th className="px-6 py-3">Truy cập</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {courses.map((c) => (
-                <tr key={c.id} className="hover:bg-slate-50/70">
-                  <td className="px-6 py-3.5 font-semibold text-[#0F2942]">{c.title}</td>
-                  <td className="px-6 py-3.5 text-xs text-slate-600">{c.category}</td>
-                  <td className="px-6 py-3.5 text-xs text-slate-600">
-                    {c.chaptersCount} chương • {c.lessonsCount} clip
-                  </td>
-                  <td className="px-6 py-3.5 text-xs font-bold text-emerald-700">
-                    {c.avgCompletionPct}%
-                  </td>
-                  <td className="px-6 py-3.5 text-xs font-bold text-[#0F2942]">
-                    {c.quizPassCount} học viên
-                  </td>
-                  <td className="px-6 py-3.5">
-                    <div className="flex items-center gap-3">
-                      <Link
-                        href={`/admin/courses/${c.id}`}
-                        className="rounded-md bg-[#F0F6FF] px-2.5 py-1 text-xs font-bold text-[#0056D2] hover:bg-[#0056D2] hover:text-white transition"
-                      >
-                        Biên tập Chương &amp; Clip
-                      </Link>
-                      <Link
-                        href={`/courses/${c.slug}/learn`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2942] hover:underline"
-                      >
-                        Mở lớp <ExternalLink className="h-3 w-3" />
-                      </Link>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Create Learner Modal */}
-      {showUserModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-bold text-[#0F2942]">Thêm Tài khoản Học viên / Quản lý</h3>
-            <form onSubmit={handleCreateUser} className="mt-4 space-y-3">
+      {/* TAB 2: COURSES MANAGEMENT */}
+      {activeTab === "courses" && (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {courses.map((c) => (
+            <div
+              key={c.id}
+              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
+            >
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">Họ và tên</label>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                    {c.category}
+                  </span>
+                  <button
+                    onClick={() => handleTogglePublish(c)}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold transition ${
+                      c.isPublished
+                        ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                        : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                    }`}
+                  >
+                    {c.isPublished ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                    {c.isPublished ? "Đang mở" : "Bản nháp"}
+                  </button>
+                </div>
+                <h3 className="text-base font-bold text-[#0F2942]">{c.title}</h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  {c.instructor} • {c.chaptersCount} chương • {c.lessonsCount} video • {c.quizzesCount} quiz
+                </p>
+                <div className="mt-3 flex items-center justify-between text-xs text-slate-600">
+                  <span>Hoàn thành TB: {c.avgCompletionPct}%</span>
+                  <span className="font-semibold text-emerald-700">{c.quizPassCount} học viên đạt</span>
+                </div>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                <Link
+                  href={`/admin/courses/${c.id}`}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#0F2942] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#173B5E]"
+                >
+                  Biên tập Bài &amp; Quiz
+                </Link>
+                <button
+                  onClick={() => setEditingCourse(c)}
+                  title="Sửa thông tin"
+                  className="rounded-lg border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50"
+                >
+                  <Edit3 className="h-4 w-4" />
+                </button>
+                <Link
+                  href={`/courses/${c.slug}/learn`}
+                  title="Xem thử"
+                  className="rounded-lg border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                </Link>
+                <button
+                  onClick={() => handleDeleteCourse(c)}
+                  title="Xoá khoá học"
+                  className="rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* TAB 3: USERS & PERMISSIONS */}
+      {activeTab === "users" && (
+        <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative">
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <input
+                  value={userQuery}
+                  onChange={(e) => setUserQuery(e.target.value)}
+                  placeholder="Tìm nhân sự..."
+                  className="rounded-lg border border-slate-300 py-1.5 pl-9 pr-3 text-sm outline-none focus:border-[#0056D2]"
+                />
+              </div>
+              <select
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value as "ALL" | "ADMIN" | "LEARNER")}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-[#0056D2]"
+              >
+                <option value="ALL">Tất cả vai trò</option>
+                <option value="ADMIN">Quản trị viên (ADMIN)</option>
+                <option value="LEARNER">Học viên / SM (LEARNER)</option>
+              </select>
+            </div>
+            <button
+              onClick={() => setShowUserModal(true)}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#0056D2] px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-[#00419E]"
+            >
+              <PlusCircle className="h-4 w-4" />
+              Thêm tài khoản
+            </button>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-5 py-3">Họ tên &amp; Email</th>
+                  <th className="px-5 py-3">Vai trò</th>
+                  <th className="px-5 py-3">Phòng ban</th>
+                  <th className="px-5 py-3">Hoạt động</th>
+                  <th className="px-5 py-3 text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredUsers.map((u) => (
+                  <tr key={u.id} className="hover:bg-slate-50/70">
+                    <td className="px-5 py-3.5">
+                      <p className="font-semibold text-slate-900">{u.name}</p>
+                      <p className="text-xs text-slate-500">{u.email}</p>
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                          u.role === "ADMIN"
+                            ? "bg-purple-50 text-purple-700"
+                            : "bg-blue-50 text-[#0056D2]"
+                        }`}
+                      >
+                        {u.role}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3.5 text-slate-600">{u.department}</td>
+                    <td className="px-5 py-3.5 text-xs text-slate-600">
+                      {u.completedLessons} bài xong • {u.attemptsCount} lượt thi
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          onClick={() => {
+                            setEditingUser(u);
+                            setEditUserPassword("");
+                          }}
+                          className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          Sửa / Reset MK
+                        </button>
+                        {u.id !== currentUserId && (
+                          <button
+                            onClick={() => handleDeleteUser(u)}
+                            className="rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50"
+                            title="Xoá tài khoản"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: QUIZ ATTEMPTS & CERTIFICATES */}
+      {activeTab === "attempts" && (
+        <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
+          <div className="border-b border-slate-200 px-5 py-4">
+            <h2 className="text-base font-bold text-[#0F2942]">Nhật ký Kiểm tra Cuối khóa &amp; Cấp Chứng chỉ</h2>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-5 py-3">Học viên</th>
+                  <th className="px-5 py-3">Khóa học / Bài thi</th>
+                  <th className="px-5 py-3">Điểm số</th>
+                  <th className="px-5 py-3">Kết quả</th>
+                  <th className="px-5 py-3">Thời gian nộp</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {quizAttempts.map((a) => (
+                  <tr key={a.id} className="hover:bg-slate-50/70">
+                    <td className="px-5 py-3.5">
+                      <p className="font-semibold text-slate-900">{a.userName}</p>
+                      <p className="text-xs text-slate-500">{a.department}</p>
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <p className="font-medium text-slate-800">{a.courseTitle}</p>
+                      <p className="text-xs text-slate-500">{a.quizTitle}</p>
+                    </td>
+                    <td className="px-5 py-3.5 font-bold text-[#0F2942]">{a.score}%</td>
+                    <td className="px-5 py-3.5">
+                      {a.passed ? (
+                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                          ĐẠT • Cấp chứng chỉ
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-700">
+                          Chưa đạt
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-5 py-3.5 text-xs text-slate-500">
+                      {new Date(a.completedAt).toLocaleString("vi-VN")}
+                    </td>
+                  </tr>
+                ))}
+                {quizAttempts.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-8 text-center text-sm text-slate-500">
+                      Chưa có lượt làm bài thi nào được ghi nhận.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: CREATE COURSE */}
+      {showCreateCourse && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-bold text-[#0F2942]">Tạo khóa học mới</h2>
+            <form onSubmit={handleCreateCourse} className="mt-4 space-y-3.5">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Tên khóa học *</label>
+                <input
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Danh mục *</label>
+                  <input
+                    required
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Giảng viên / Đơn vị</label>
+                  <input
+                    value={instructor}
+                    onChange={(e) => setInstructor(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Mô tả</label>
+                <textarea
+                  rows={2}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Ảnh bìa (Thumbnail R2)</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    value={thumbnailUrl}
+                    onChange={(e) => setThumbnailUrl(e.target.value)}
+                    placeholder="/api/media/images/..."
+                    className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                  />
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                    <Upload className="h-3.5 w-3.5" />
+                    {uploadingThumb ? "Đang tải..." : "Tải ảnh"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleUploadThumb(f, setThumbnailUrl);
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Chương 1</label>
+                  <input
+                    value={chapterTitle}
+                    onChange={(e) => setChapterTitle(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Bài 1</label>
+                  <input
+                    value={lessonTitle}
+                    onChange={(e) => setLessonTitle(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Video URL bài 1 (tùy chọn)</label>
+                <input
+                  value={videoUrl}
+                  onChange={(e) => setVideoUrl(e.target.value)}
+                  placeholder="/api/media/videos/..."
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateCourse(false)}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="rounded-lg bg-[#0056D2] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00419E] disabled:opacity-50"
+                >
+                  {saving ? "Đang lưu..." : "Tạo khóa học"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: EDIT COURSE */}
+      {editingCourse && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-bold text-[#0F2942]">Cập nhật thông tin khóa học</h2>
+            <form onSubmit={handleUpdateCourse} className="mt-4 space-y-3.5">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Tên khóa học *</label>
+                <input
+                  required
+                  value={editingCourse.title}
+                  onChange={(e) => setEditingCourse({ ...editingCourse, title: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Danh mục *</label>
+                  <input
+                    required
+                    value={editingCourse.category}
+                    onChange={(e) => setEditingCourse({ ...editingCourse, category: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Giảng viên</label>
+                  <input
+                    value={editingCourse.instructor}
+                    onChange={(e) => setEditingCourse({ ...editingCourse, instructor: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Mô tả</label>
+                <textarea
+                  rows={3}
+                  value={editingCourse.description}
+                  onChange={(e) => setEditingCourse({ ...editingCourse, description: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Ảnh bìa (Thumbnail R2)</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    value={editingCourse.thumbnailUrl || ""}
+                    onChange={(e) => setEditingCourse({ ...editingCourse, thumbnailUrl: e.target.value || null })}
+                    className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                  />
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                    <Upload className="h-3.5 w-3.5" />
+                    {uploadingThumb ? "Đang tải..." : "Đổi ảnh"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleUploadThumb(f, (url) => setEditingCourse({ ...editingCourse, thumbnailUrl: url }));
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingCourse(null)}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="rounded-lg bg-[#0056D2] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00419E]"
+                >
+                  {saving ? "Đang lưu..." : "Lưu thay đổi"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: CREATE USER */}
+      {showUserModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-bold text-[#0F2942]">Thêm nhân sự mới</h2>
+            <form onSubmit={handleCreateUser} className="mt-4 space-y-3.5">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Họ và tên *</label>
                 <input
                   required
                   value={uName}
                   onChange={(e) => setUName(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  placeholder="VD: Phạm Hoàng Nam"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">Email nội bộ</label>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Email *</label>
                 <input
                   type="email"
                   required
                   value={uEmail}
                   onChange={(e) => setUEmail(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  placeholder="nam.pham@cjacademy.local"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Mật khẩu *</label>
+                <input
+                  required
+                  value={uPass}
+                  onChange={(e) => setUPass(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -349,7 +1048,7 @@ export function AdminDashboardClient({
                   <input
                     value={uDept}
                     onChange={(e) => setUDept(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
                   />
                 </div>
                 <div>
@@ -357,34 +1056,25 @@ export function AdminDashboardClient({
                   <select
                     value={uRole}
                     onChange={(e) => setURole(e.target.value as "LEARNER" | "ADMIN")}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
                   >
-                    <option value="LEARNER">Học viên (Learner)</option>
-                    <option value="ADMIN">Quản trị (Admin)</option>
+                    <option value="LEARNER">LEARNER (NVBH / SM)</option>
+                    <option value="ADMIN">ADMIN (Quản trị)</option>
                   </select>
                 </div>
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">Mật khẩu khởi tạo</label>
-                <input
-                  required
-                  value={uPass}
-                  onChange={(e) => setUPass(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              {uError && <p className="text-xs font-semibold text-rose-600">{uError}</p>}
-              <div className="flex justify-end gap-2 pt-3">
+              {uError && <p className="text-xs font-medium text-rose-600">{uError}</p>}
+              <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowUserModal(false)}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-600"
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600"
                 >
-                  Huỷ
+                  Hủy
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#0056D2] px-4 py-2 text-xs font-bold text-white"
+                  className="rounded-lg bg-[#0056D2] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00419E]"
                 >
                   Tạo tài khoản
                 </button>
@@ -394,81 +1084,71 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {/* Create Course Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-bold text-[#0F2942]">Thêm Khoá học mới</h3>
-            <form onSubmit={handleCreateCourse} className="mt-4 space-y-3">
+      {/* MODAL: EDIT USER */}
+      {editingUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-bold text-[#0F2942]">Cập nhật tài khoản: {editingUser.email}</h2>
+            <form onSubmit={handleUpdateUser} className="mt-4 space-y-3.5">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">Tên khoá học</label>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Họ và tên</label>
                 <input
                   required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  placeholder="VD: Kỹ năng Phân tích Dữ liệu Nội bộ"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">Danh mục</label>
-                <input
-                  required
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">Mô tả ngắn</label>
-                <textarea
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  rows={2}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={editingUser.name}
+                  onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Tên Chương 1</label>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Phòng ban / Kênh</label>
                   <input
-                    value={chapterTitle}
-                    onChange={(e) => setChapterTitle(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={editingUser.department}
+                    onChange={(e) => setEditingUser({ ...editingUser, department: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Tên Clip đầu tiên</label>
-                  <input
-                    value={lessonTitle}
-                    onChange={(e) => setLessonTitle(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  />
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Vai trò</label>
+                  <select
+                    value={editingUser.role}
+                    disabled={editingUser.id === currentUserId}
+                    onChange={(e) =>
+                      setEditingUser({ ...editingUser, role: e.target.value as "LEARNER" | "ADMIN" })
+                    }
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2] disabled:bg-slate-100"
+                  >
+                    <option value="LEARNER">LEARNER (NVBH / SM)</option>
+                    <option value="ADMIN">ADMIN (Quản trị)</option>
+                  </select>
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">Link Video MP4 (tuỳ chọn)</label>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  Mật khẩu mới (để trống nếu giữ nguyên)
+                </label>
                 <input
-                  value={videoUrl}
-                  onChange={(e) => setVideoUrl(e.target.value)}
-                  placeholder="https://... hoặc /videos/clip.mp4"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  type="password"
+                  minLength={6}
+                  value={editUserPassword}
+                  onChange={(e) => setEditUserPassword(e.target.value)}
+                  placeholder="Tối thiểu 6 ký tự"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
                 />
               </div>
-              <div className="flex justify-end gap-2 pt-3">
+              <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-600"
+                  onClick={() => setEditingUser(null)}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600"
                 >
-                  Huỷ
+                  Hủy
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
-                  className="rounded-lg bg-[#0F2942] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173B5E]"
+                  className="rounded-lg bg-[#0056D2] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00419E]"
                 >
-                  {saving ? "Đang lưu..." : "Tạo khoá học"}
+                  Lưu thay đổi
                 </button>
               </div>
             </form>

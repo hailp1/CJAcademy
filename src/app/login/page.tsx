@@ -101,30 +101,17 @@ export default function LoginPage() {
 
         <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
           <p className="mb-2 text-xs font-semibold text-slate-600">Tài khoản Demo (click để điền nhanh):</p>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setEmail("admin@cjacademy.local");
-                setPassword("Admin123!");
-              }}
-              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-left text-xs transition hover:border-[#0F2942]"
-            >
-              <span className="block font-bold text-[#0F2942]">SE - CJ Foods VN (Admin)</span>
-              <span className="text-[11px] text-slate-500">admin@cjacademy.local</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEmail("minh.nguyen@cjacademy.local");
-                setPassword("Learner123!");
-              }}
-              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-left text-xs transition hover:border-[#0F2942]"
-            >
-              <span className="block font-bold text-emerald-700">Học viên (Minh)</span>
-              <span className="text-[11px] text-slate-500">minh.nguyen@...</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setEmail("hung.le@cjacademy.local");
+              setPassword("Learner123!");
+            }}
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-left text-xs transition hover:border-[#0056D2]"
+          >
+            <span className="block font-bold text-[#0F2942]">Sales Manager (SM) — Lê Quốc Hùng</span>
+            <span className="text-[11px] text-slate-500">hung.le@cjacademy.local • Xem khóa học &amp; làm bài thi</span>
+          </button>
         </div>
       </div>
     </div>
