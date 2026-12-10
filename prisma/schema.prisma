@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  LEARNER
+}
+
+model User {
+  id           String           @id @default(cuid())
+  name         String
+  email        String           @unique
+  passwordHash String
+  role         Role             @default(LEARNER)
+  department   String           @default("General")
+  createdAt    DateTime         @default(now())
+  progress     LessonProgress[]
+  attempts     QuizAttempt[]
+}
+
+model Course {
+  id           String    @id @default(cuid())
+  title        String
+  slug         String    @unique
+  description  String
+  category     String
+  instructor   String    @default("CJ Academy")
+  thumbnailUrl String?
+  isPublished  Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  chapters     Chapter[]
+  quizzes      Quiz[]
+}
+
+model Chapter {
+  id         String   @id @default(cuid())
+  courseId   String
+  course     Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title      String
+  orderIndex Int
+  lessons    Lesson[]
+  quiz       Quiz?
+}
+
+model Lesson {
+  id          String           @id @default(cuid())
+  chapterId   String
+  chapter     Chapter          @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  title       String
+  description String           @default("")
+  videoUrl    String
+  durationSec Int              @default(0)
+  orderIndex  Int
+  attachments Attachment[]
+  progress    LessonProgress[]
+}
+
+model Attachment {
+  id       String @id @default(cuid())
+  lessonId String
+  lesson   Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  title    String
+  fileUrl  String
+  fileType String @default("PDF")
+  fileSize String @default("")
+}
+
+model LessonProgress {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId      String
+  lesson        Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  watchedSec    Int      @default(0)
+  maxWatchedSec Int      @default(0)
+  isCompleted   Boolean  @default(false)
+  lastWatchedAt DateTime @default(now())
+
+  @@unique([userId, lessonId])
+}
+
+model Quiz {
+  id           String        @id @default(cuid())
+  courseId     String
+  course       Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  chapterId    String?       @unique
+  chapter      Chapter?      @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  title        String
+  passScore    Int           @default(80)
+  timeLimitMin Int           @default(15)
+  questions    Question[]
+  attempts     QuizAttempt[]
+}
+
+model Question {
+  id           String @id @default(cuid())
+  quizId       String
+  quiz         Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  content      String
+  options      Json
+  correctIndex Int
+  explanation  String @default("")
+  orderIndex   Int    @default(0)
+}
+
+model QuizAttempt {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quizId      String
+  quiz        Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  score       Int
+  passed      Boolean
+  answers     Json
+  completedAt DateTime @default(now())
+}
