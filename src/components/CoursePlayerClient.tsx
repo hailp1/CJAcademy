@@ -73,6 +73,7 @@ export function CoursePlayerClient({
   const [activeLessonId, setActiveLessonId] = useState<string>(firstUnfinished?.id || "");
   const [progressMap, setProgressMap] = useState(initialProgressMap);
   const [activeTab, setActiveTab] = useState<"overview" | "attachments">("overview");
+  const [seekWarning, setSeekWarning] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [openChapters, setOpenChapters] = useState<Record<string, boolean>>(() => {
     const m: Record<string, boolean> = {};
@@ -261,7 +262,7 @@ export function CoursePlayerClient({
                 );
               })}
 
-              {/* Quiz Items */}
+              {/* Quiz Items & Certificate */}
               {course.quizzes.length > 0 && (
                 <div className="p-4">
                   <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700">
@@ -270,7 +271,8 @@ export function CoursePlayerClient({
                   <div className="space-y-2">
                     {course.quizzes.map((qz) => {
                       const passed = passedQuizIds.includes(qz.id);
-                      return (
+                      const unlocked = pct >= 80 || passed;
+                      return unlocked ? (
                         <Link
                           key={qz.id}
                           href={`/courses/${course.slug}/quiz/${qz.id}`}
@@ -292,8 +294,27 @@ export function CoursePlayerClient({
                             </span>
                           )}
                         </Link>
+                      ) : (
+                        <div
+                          key={qz.id}
+                          className="rounded-xl border border-slate-200 bg-slate-100 p-3 opacity-80"
+                        >
+                          <div className="text-xs font-bold text-slate-700">{qz.title}</div>
+                          <div className="mt-1 text-[11px] font-medium text-amber-700">
+                            🔒 Hoàn thành tối thiểu 80% bài giảng để mở khoá ({pct}%/80%)
+                          </div>
+                        </div>
                       );
                     })}
+
+                    {passedQuizIds.length > 0 && (
+                      <Link
+                        href={`/courses/${course.slug}/certificate`}
+                        className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3 py-2.5 text-xs font-extrabold text-[#0F2942] shadow-xs transition hover:bg-amber-400"
+                      >
+                        <Award className="h-4 w-4" /> Nhận Chứng chỉ CJ Academy
+                      </Link>
+                    )}
                   </div>
                 </div>
               )}
@@ -337,7 +358,7 @@ export function CoursePlayerClient({
                   </div>
                 </div>
 
-                {/* Video Player Container */}
+                {/* Video Player Container (with Anti-Seek protection for unfinished lessons) */}
                 <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 shadow-lg">
                   <div className="aspect-video">
                     <video
@@ -347,6 +368,18 @@ export function CoursePlayerClient({
                       controls
                       controlsList="nodownload"
                       className="h-full w-full"
+                      onSeeking={(e) => {
+                        const isDone = progressMap[activeLesson.id]?.isCompleted;
+                        const maxAllowed = Math.max(
+                          lastSavedRef.current,
+                          progressMap[activeLesson.id]?.watchedSec || 0
+                        ) + 3;
+                        if (!isDone && e.currentTarget.currentTime > maxAllowed) {
+                          e.currentTarget.currentTime = Math.max(0, maxAllowed - 3);
+                          setSeekWarning(true);
+                          setTimeout(() => setSeekWarning(false), 3000);
+                        }
+                      }}
                       onTimeUpdate={(e) => saveProgress(e.currentTarget.currentTime)}
                       onPause={(e) => saveProgress(e.currentTarget.currentTime, true)}
                       onEnded={(e) =>
@@ -355,6 +388,11 @@ export function CoursePlayerClient({
                     />
                   </div>
                 </div>
+                {seekWarning && (
+                  <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+                    Chế độ học tuần tự: Vui lòng không tua nhanh qua phần chưa xem.
+                  </div>
+                )}
 
                 {/* Completion Bar + Tabs */}
                 <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">

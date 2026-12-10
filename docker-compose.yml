@@ -29,8 +29,12 @@ services:
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/cj_academy?schema=public
       AUTH_SECRET: cj-academy-internal-lms-secret-2026-dev
+      UPLOAD_DIR: /app/uploads
     ports:
       - "3000:3000"
+    volumes:
+      - cj_academy_uploads:/app/uploads
 
 volumes:
   cj_academy_pgdata:
+  cj_academy_uploads:

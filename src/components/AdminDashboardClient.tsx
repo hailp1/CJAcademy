@@ -49,6 +49,13 @@ export function AdminDashboardClient({
 }) {
   const router = useRouter();
   const [showModal, setShowModal] = useState(false);
+  const [showUserModal, setShowUserModal] = useState(false);
+  const [uName, setUName] = useState("");
+  const [uEmail, setUEmail] = useState("");
+  const [uPass, setUPass] = useState("Learner123!");
+  const [uDept, setUDept] = useState("GT Sales — Miền Nam");
+  const [uRole, setURole] = useState<"LEARNER" | "ADMIN">("LEARNER");
+  const [uError, setUError] = useState("");
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("Nghiên cứu & Tư duy");
   const [description, setDescription] = useState("");
@@ -65,6 +72,31 @@ export function AdminDashboardClient({
             100
         )
       : 0;
+
+  async function handleCreateUser(e: React.FormEvent) {
+    e.preventDefault();
+    setUError("");
+    const res = await fetch("/api/admin/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: uName,
+        email: uEmail,
+        password: uPass,
+        department: uDept,
+        role: uRole,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setUError(data.error || "Không thể tạo tài khoản");
+      return;
+    }
+    setShowUserModal(false);
+    setUName("");
+    setUEmail("");
+    router.refresh();
+  }
 
   async function handleCreateCourse(e: React.FormEvent) {
     e.preventDefault();
@@ -109,6 +141,12 @@ export function AdminDashboardClient({
           >
             <Download className="h-4 w-4" /> Xuất CSV Tracking
           </a>
+          <button
+            onClick={() => setShowUserModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#0056D2] bg-white px-4 py-2 text-xs font-semibold text-[#0056D2] hover:bg-[#F0F6FF]"
+          >
+            <Users className="h-4 w-4" /> Thêm Học viên
+          </button>
           <button
             onClick={() => setShowModal(true)}
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2942] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173B5E]"
@@ -256,12 +294,20 @@ export function AdminDashboardClient({
                     {c.quizPassCount} học viên
                   </td>
                   <td className="px-6 py-3.5">
-                    <Link
-                      href={`/courses/${c.slug}/learn`}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2942] hover:underline"
-                    >
-                      Mở lớp <ExternalLink className="h-3 w-3" />
-                    </Link>
+                    <div className="flex items-center gap-3">
+                      <Link
+                        href={`/admin/courses/${c.id}`}
+                        className="rounded-md bg-[#F0F6FF] px-2.5 py-1 text-xs font-bold text-[#0056D2] hover:bg-[#0056D2] hover:text-white transition"
+                      >
+                        Biên tập Chương &amp; Clip
+                      </Link>
+                      <Link
+                        href={`/courses/${c.slug}/learn`}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2942] hover:underline"
+                      >
+                        Mở lớp <ExternalLink className="h-3 w-3" />
+                      </Link>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -269,6 +315,84 @@ export function AdminDashboardClient({
           </table>
         </div>
       </div>
+
+      {/* Create Learner Modal */}
+      {showUserModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-bold text-[#0F2942]">Thêm Tài khoản Học viên / Quản lý</h3>
+            <form onSubmit={handleCreateUser} className="mt-4 space-y-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Họ và tên</label>
+                <input
+                  required
+                  value={uName}
+                  onChange={(e) => setUName(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  placeholder="VD: Phạm Hoàng Nam"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Email nội bộ</label>
+                <input
+                  type="email"
+                  required
+                  value={uEmail}
+                  onChange={(e) => setUEmail(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  placeholder="nam.pham@cjacademy.local"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Phòng ban / Kênh</label>
+                  <input
+                    value={uDept}
+                    onChange={(e) => setUDept(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Vai trò</label>
+                  <select
+                    value={uRole}
+                    onChange={(e) => setURole(e.target.value as "LEARNER" | "ADMIN")}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  >
+                    <option value="LEARNER">Học viên (Learner)</option>
+                    <option value="ADMIN">Quản trị (Admin)</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Mật khẩu khởi tạo</label>
+                <input
+                  required
+                  value={uPass}
+                  onChange={(e) => setUPass(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              {uError && <p className="text-xs font-semibold text-rose-600">{uError}</p>}
+              <div className="flex justify-end gap-2 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowUserModal(false)}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-600"
+                >
+                  Huỷ
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#0056D2] px-4 py-2 text-xs font-bold text-white"
+                >
+                  Tạo tài khoản
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Create Course Modal */}
       {showModal && (
