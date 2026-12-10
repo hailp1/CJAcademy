@@ -9,29 +9,32 @@ datasource db {
 }
 
 model User {
-  id           String           @id @default(cuid())
+  id           String             @id @default(cuid())
   name         String
-  email        String           @unique
+  email        String             @unique
   passwordHash String
-  role         String           @default("LEARNER")
-  department   String           @default("General")
-  createdAt    DateTime         @default(now())
+  role         String             @default("LEARNER")
+  jobRole      String             @default("SM")
+  department   String             @default("General")
+  createdAt    DateTime           @default(now())
   progress     LessonProgress[]
   attempts     QuizAttempt[]
+  assignments  CourseAssignment[]
 }
 
 model Course {
-  id           String    @id @default(cuid())
+  id           String             @id @default(cuid())
   title        String
-  slug         String    @unique
+  slug         String             @unique
   description  String
   category     String
-  instructor   String    @default("CJ Academy")
+  instructor   String             @default("CJ Academy")
   thumbnailUrl String?
-  isPublished  Boolean   @default(true)
-  createdAt    DateTime  @default(now())
+  isPublished  Boolean            @default(true)
+  createdAt    DateTime           @default(now())
   chapters     Chapter[]
   quizzes      Quiz[]
+  assignments  CourseAssignment[]
 }
 
 model Chapter {
@@ -115,4 +118,18 @@ model QuizAttempt {
   passed      Boolean
   answers     Json
   completedAt DateTime @default(now())
+}
+
+model CourseAssignment {
+  id         String   @id @default(cuid())
+  courseId   String
+  course     Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  targetType String   // "ROLE" | "USER"
+  targetRole String?
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isRequired Boolean  @default(true)
+  dueDate    String?
+  assignedBy String   @default("SE - CJ Foods VN")
+  createdAt  DateTime @default(now())
 }

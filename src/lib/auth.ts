@@ -18,6 +18,7 @@ export interface SessionUser {
   name: string;
   email: string;
   role: "ADMIN" | "LEARNER";
+  jobRole: string;
   department: string;
 }
 
@@ -68,7 +69,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   // Verify user still exists in DB
   const dbUser = await prisma.user.findUnique({
     where: { id: parsed.id },
-    select: { id: true, name: true, email: true, role: true, department: true },
+    select: { id: true, name: true, email: true, role: true, jobRole: true, department: true },
   });
   if (!dbUser) return null;
   return {

@@ -9,7 +9,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const { name, email, password, department, role } = await req.json();
+  const { name, email, password, department, role, jobRole } = await req.json();
   if (!name || !email || !password) {
     return NextResponse.json({ error: "Thiếu họ tên, email hoặc mật khẩu" }, { status: 400 });
   }
@@ -28,8 +28,9 @@ export async function POST(req: Request) {
       passwordHash,
       department: String(department || "GT Sales"),
       role: role === "ADMIN" ? "ADMIN" : "LEARNER",
+      jobRole: String(jobRole || "SM"),
     },
-    select: { id: true, name: true, email: true, department: true, role: true },
+    select: { id: true, name: true, email: true, department: true, role: true, jobRole: true },
   });
 
   return NextResponse.json({ user: created });
@@ -41,7 +42,7 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const { id, name, department, role, password } = await req.json();
+  const { id, name, department, role, jobRole, password } = await req.json();
   if (!id) {
     return NextResponse.json({ error: "Thiếu ID tài khoản" }, { status: 400 });
   }
@@ -54,6 +55,7 @@ export async function PATCH(req: Request) {
   if (name !== undefined) data.name = String(name).trim();
   if (department !== undefined) data.department = String(department).trim();
   if (role !== undefined) data.role = role === "ADMIN" ? "ADMIN" : "LEARNER";
+  if (jobRole !== undefined) data.jobRole = String(jobRole).trim();
   if (password && String(password).trim().length >= 6) {
     data.passwordHash = await bcrypt.hash(String(password).trim(), 10);
   }
@@ -61,7 +63,7 @@ export async function PATCH(req: Request) {
   const updated = await prisma.user.update({
     where: { id: String(id) },
     data,
-    select: { id: true, name: true, email: true, department: true, role: true },
+    select: { id: true, name: true, email: true, department: true, role: true, jobRole: true },
   });
 
   return NextResponse.json({ user: updated });

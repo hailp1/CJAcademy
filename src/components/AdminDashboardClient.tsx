@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { JOB_ROLES } from "@/lib/roles";
 import {
   Users,
   BookOpen,
@@ -21,12 +22,14 @@ import {
   ClipboardCheck,
   BarChart3,
   Upload,
+  Target,
 } from "lucide-react";
 
 interface LearnerStat {
   id: string;
   name: string;
   email: string;
+  jobRole: string;
   department: string;
   completedLessons: number;
   totalLessons: number;
@@ -58,9 +61,25 @@ interface UserRow {
   name: string;
   email: string;
   role: "ADMIN" | "LEARNER";
+  jobRole: string;
   department: string;
   completedLessons: number;
   attemptsCount: number;
+  createdAt: string;
+}
+
+interface AssignmentRow {
+  id: string;
+  courseId: string;
+  courseTitle: string;
+  targetType: "ROLE" | "USER";
+  targetRole: string | null;
+  userId: string | null;
+  userName: string | null;
+  userEmail: string | null;
+  isRequired: boolean;
+  dueDate: string | null;
+  assignedBy: string;
   createdAt: string;
 }
 
@@ -76,13 +95,14 @@ interface QuizAttemptRow {
   completedAt: string;
 }
 
-type AdminTab = "overview" | "courses" | "users" | "attempts";
+type AdminTab = "overview" | "profiles" | "courses" | "users" | "attempts";
 
 export function AdminDashboardClient({
   currentUserId,
   learners,
   courses,
   users,
+  assignments,
   quizAttempts,
   totalLessons,
 }: {
@@ -90,6 +110,7 @@ export function AdminDashboardClient({
   learners: LearnerStat[];
   courses: CourseStat[];
   users: UserRow[];
+  assignments: AssignmentRow[];
   quizAttempts: QuizAttemptRow[];
   totalLessons: number;
 }) {
@@ -124,7 +145,17 @@ export function AdminDashboardClient({
   const [uPass, setUPass] = useState("Learner123!");
   const [uDept, setUDept] = useState("GT Sales — Miền Nam");
   const [uRole, setURole] = useState<"LEARNER" | "ADMIN">("LEARNER");
+  const [uJobRole, setUJobRole] = useState("SM");
   const [uError, setUError] = useState("");
+
+  // Assignment form state
+  const [assignTargetType, setAssignTargetType] = useState<"ROLE" | "USER">("ROLE");
+  const [assignRole, setAssignRole] = useState("SM");
+  const [assignUserId, setAssignUserId] = useState(users[0]?.id || "");
+  const [assignCourseId, setAssignCourseId] = useState(courses[0]?.id || "");
+  const [assignRequired, setAssignRequired] = useState(true);
+  const [assignDueDate, setAssignDueDate] = useState("");
+  const [assignSaving, setAssignSaving] = useState(false);
 
   const [editingUser, setEditingUser] = useState<UserRow | null>(null);
   const [editUserPassword, setEditUserPassword] = useState("");
@@ -312,6 +343,7 @@ export function AdminDashboardClient({
         password: uPass,
         department: uDept,
         role: uRole,
+        jobRole: uJobRole,
       }),
     });
     const data = await res.json();
@@ -336,6 +368,7 @@ export function AdminDashboardClient({
         name: editingUser.name,
         department: editingUser.department,
         role: editingUser.role,
+        jobRole: editingUser.jobRole,
         password: editUserPassword || undefined,
       }),
     });
@@ -347,6 +380,44 @@ export function AdminDashboardClient({
       const d = await res.json();
       alert(d.error || "Lỗi cập nhật tài khoản");
     }
+  }
+
+  async function handleCreateAssignment(e: React.FormEvent) {
+    e.preventDefault();
+    if (!assignCourseId) return;
+    setAssignSaving(true);
+    try {
+      const res = await fetch("/api/admin/assignments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          courseId: assignCourseId,
+          targetType: assignTargetType,
+          targetRole: assignTargetType === "ROLE" ? assignRole : null,
+          userId: assignTargetType === "USER" ? assignUserId : null,
+          isRequired: assignRequired,
+          dueDate: assignDueDate || null,
+        }),
+      });
+      if (res.ok) {
+        setAssignDueDate("");
+        router.refresh();
+      } else {
+        const d = await res.json();
+        alert(d.error || "Không thể gán khóa học");
+      }
+    } finally {
+      setAssignSaving(false);
+    }
+  }
+
+  async function handleDeleteAssignment(id: string) {
+    await fetch("/api/admin/assignments", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    router.refresh();
   }
 
   async function handleDeleteUser(u: UserRow) {
@@ -443,6 +514,7 @@ export function AdminDashboardClient({
       <div className="mb-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
         {[
           { id: "overview", label: "Tracking Học viên & Báo cáo", icon: BarChart3 },
+          { id: "profiles", label: `Hồ sơ & Gán Khóa học (${assignments.length})`, icon: Target },
           { id: "courses", label: `Quản lý Khóa học (${courses.length})`, icon: BookOpen },
           { id: "users", label: `Nhân sự & Phân quyền (${users.length})`, icon: Users },
           { id: "attempts", label: `Lịch sử Thi & Chứng chỉ (${quizAttempts.length})`, icon: ClipboardCheck },
@@ -584,6 +656,187 @@ export function AdminDashboardClient({
         </div>
       )}
 
+      {/* TAB 1.5: ROLE LEARNING PROFILES & ASSIGNMENTS */}
+      {activeTab === "profiles" && (
+        <div className="space-y-6">
+          {/* Assign Course Form */}
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <h2 className="text-base font-bold text-[#0F2942]">
+              Gán Khóa học cho Nhóm Vai trò (SM / SS / ASM / KAM / RSM / Trade / SO) hoặc Cá nhân
+            </h2>
+            <form onSubmit={handleCreateAssignment} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+              <div className="lg:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Khóa học</label>
+                <select
+                  value={assignCourseId}
+                  onChange={(e) => setAssignCourseId(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                >
+                  {courses.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Hình thức gán</label>
+                <select
+                  value={assignTargetType}
+                  onChange={(e) => setAssignTargetType(e.target.value as "ROLE" | "USER")}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                >
+                  <option value="ROLE">Nhóm vai trò</option>
+                  <option value="USER">Nhân sự cụ thể</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  {assignTargetType === "ROLE" ? "Chọn vai trò" : "Chọn nhân sự"}
+                </label>
+                {assignTargetType === "ROLE" ? (
+                  <select
+                    value={assignRole}
+                    onChange={(e) => setAssignRole(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                  >
+                    {JOB_ROLES.map((r) => (
+                      <option key={r.code} value={r.code}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <select
+                    value={assignUserId}
+                    onChange={(e) => setAssignUserId(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                  >
+                    {users.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name} ({u.jobRole})
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Hạn hoàn thành</label>
+                <input
+                  type="date"
+                  value={assignDueDate}
+                  onChange={(e) => setAssignDueDate(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                />
+              </div>
+              <div className="flex flex-col justify-end gap-1.5">
+                <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={assignRequired}
+                    onChange={(e) => setAssignRequired(e.target.checked)}
+                    className="rounded border-slate-300"
+                  />
+                  Bắt buộc hoàn thành
+                </label>
+                <button
+                  type="submit"
+                  disabled={assignSaving}
+                  className="rounded-lg bg-[#0056D2] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00419E] disabled:opacity-50"
+                >
+                  {assignSaving ? "Đang gán..." : "+ Gán khóa học"}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* 7 Role Learning Profiles Overview */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {JOB_ROLES.map((r) => {
+              const roleUsers = users.filter((u) => u.jobRole === r.code);
+              const roleAssigns = assignments.filter((a) => a.targetType === "ROLE" && a.targetRole === r.code);
+              return (
+                <div key={r.code} className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="rounded-md bg-[#0F2942] px-2.5 py-0.5 text-xs font-bold text-white">
+                      {r.code}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-500">{roleUsers.length} nhân sự</span>
+                  </div>
+                  <p className="mt-2 text-sm font-bold text-[#0F2942]">{r.label}</p>
+                  <p className="text-xs text-slate-500">{r.desc}</p>
+                  <p className="mt-3 border-t border-slate-100 pt-2 text-xs font-semibold text-[#0056D2]">
+                    {roleAssigns.length} khóa học đã gán cho nhóm
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Active Assignments Table */}
+          <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
+            <div className="border-b border-slate-200 px-5 py-4">
+              <h3 className="text-base font-bold text-[#0F2942]">Danh sách Khóa học đã Gán</h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+                  <tr>
+                    <th className="px-5 py-3">Khóa học</th>
+                    <th className="px-5 py-3">Đối tượng nhận</th>
+                    <th className="px-5 py-3">Yêu cầu</th>
+                    <th className="px-5 py-3">Hạn hoàn thành</th>
+                    <th className="px-5 py-3 text-right">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {assignments.map((a) => (
+                    <tr key={a.id} className="hover:bg-slate-50/70">
+                      <td className="px-5 py-3 font-semibold text-[#0F2942]">{a.courseTitle}</td>
+                      <td className="px-5 py-3">
+                        {a.targetType === "ROLE" ? (
+                          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-[#0056D2]">
+                            Nhóm vai trò: {a.targetRole}
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                            Cá nhân: {a.userName} ({a.userEmail})
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3 text-xs font-semibold">
+                        {a.isRequired ? (
+                          <span className="text-rose-600">Bắt buộc</span>
+                        ) : (
+                          <span className="text-slate-500">Khuyến khích</span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3 text-xs text-slate-600">{a.dueDate || "Không giới hạn"}</td>
+                      <td className="px-5 py-3 text-right">
+                        <button
+                          onClick={() => handleDeleteAssignment(a.id)}
+                          className="rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50"
+                          title="Gỡ gán khóa học"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {assignments.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-5 py-8 text-center text-sm text-slate-500">
+                        Chưa có phân công khóa học nào. Hãy chọn khóa học và nhóm vai trò ở trên để bắt đầu!
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* TAB 2: COURSES MANAGEMENT */}
       {activeTab === "courses" && (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -712,6 +965,9 @@ export function AdminDashboardClient({
                         }`}
                       >
                         {u.role}
+                      </span>
+                      <span className="ml-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
+                        {u.jobRole}
                       </span>
                     </td>
                     <td className="px-5 py-3.5 text-slate-600">{u.department}</td>
@@ -1044,24 +1300,38 @@ export function AdminDashboardClient({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Phòng ban / Kênh</label>
-                  <input
-                    value={uDept}
-                    onChange={(e) => setUDept(e.target.value)}
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Chức danh (Hồ sơ học tập)</label>
+                  <select
+                    value={uJobRole}
+                    onChange={(e) => setUJobRole(e.target.value)}
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
-                  />
+                  >
+                    {JOB_ROLES.map((r) => (
+                      <option key={r.code} value={r.code}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Vai trò</label>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Vai trò hệ thống</label>
                   <select
                     value={uRole}
                     onChange={(e) => setURole(e.target.value as "LEARNER" | "ADMIN")}
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
                   >
-                    <option value="LEARNER">LEARNER (NVBH / SM)</option>
+                    <option value="LEARNER">LEARNER (Học viên)</option>
                     <option value="ADMIN">ADMIN (Quản trị)</option>
                   </select>
                 </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Phòng ban / Kênh</label>
+                <input
+                  value={uDept}
+                  onChange={(e) => setUDept(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                />
               </div>
               {uError && <p className="text-xs font-medium text-rose-600">{uError}</p>}
               <div className="flex justify-end gap-2 pt-2">
@@ -1101,15 +1371,21 @@ export function AdminDashboardClient({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Phòng ban / Kênh</label>
-                  <input
-                    value={editingUser.department}
-                    onChange={(e) => setEditingUser({ ...editingUser, department: e.target.value })}
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Chức danh (Hồ sơ học tập)</label>
+                  <select
+                    value={editingUser.jobRole}
+                    onChange={(e) => setEditingUser({ ...editingUser, jobRole: e.target.value })}
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
-                  />
+                  >
+                    {JOB_ROLES.map((r) => (
+                      <option key={r.code} value={r.code}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Vai trò</label>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Vai trò hệ thống</label>
                   <select
                     value={editingUser.role}
                     disabled={editingUser.id === currentUserId}
@@ -1118,10 +1394,18 @@ export function AdminDashboardClient({
                     }
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2] disabled:bg-slate-100"
                   >
-                    <option value="LEARNER">LEARNER (NVBH / SM)</option>
+                    <option value="LEARNER">LEARNER (Học viên)</option>
                     <option value="ADMIN">ADMIN (Quản trị)</option>
                   </select>
                 </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Phòng ban / Kênh</label>
+                <input
+                  value={editingUser.department}
+                  onChange={(e) => setEditingUser({ ...editingUser, department: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#0056D2]"
+                />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600">

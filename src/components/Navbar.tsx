@@ -109,8 +109,20 @@ export function Navbar({ user }: NavbarProps) {
               }`}
             >
               <BookOpen className="h-4 w-4" />
-              Khoá học của tôi
+              Danh mục khóa học
             </Link>
+            {user && (
+              <Link
+                href="/my-learning"
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                  pathname.startsWith("/my-learning")
+                    ? "text-[#0056D2] bg-[#F0F6FF]"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                }`}
+              >
+                Lộ trình &amp; Báo cáo
+              </Link>
+            )}
             {user?.role === "ADMIN" && (
               <Link
                 href="/admin"

@@ -25,6 +25,7 @@ export async function POST(req: Request) {
       name: user.name,
       email: user.email,
       role: (user.role === "ADMIN" ? "ADMIN" : "LEARNER") as "ADMIN" | "LEARNER",
+      jobRole: user.jobRole,
       department: user.department,
     };
     await createSessionCookie(sessionUser);

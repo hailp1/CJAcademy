@@ -35,6 +35,14 @@ export default async function AdminPage() {
     orderBy: { name: "asc" },
   });
 
+  const rawAssignments = await prisma.courseAssignment.findMany({
+    include: {
+      course: { select: { id: true, title: true, slug: true } },
+      user: { select: { id: true, name: true, email: true, jobRole: true } },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
   const learners = allUsers.filter((u) => u.role === "LEARNER");
 
   const totalLessons = courses.reduce(
@@ -64,6 +72,7 @@ export default async function AdminPage() {
       id: l.id,
       name: l.name,
       email: l.email,
+      jobRole: l.jobRole,
       department: l.department,
       completedLessons,
       totalLessons,
@@ -109,10 +118,26 @@ export default async function AdminPage() {
     name: u.name,
     email: u.email,
     role: (u.role === "ADMIN" ? "ADMIN" : "LEARNER") as "ADMIN" | "LEARNER",
+    jobRole: u.jobRole,
     department: u.department,
     completedLessons: u.progress.filter((p) => p.isCompleted).length,
     attemptsCount: u.attempts.length,
     createdAt: new Date(u.createdAt).toISOString(),
+  }));
+
+  const assignments = rawAssignments.map((a) => ({
+    id: a.id,
+    courseId: a.courseId,
+    courseTitle: a.course.title,
+    targetType: a.targetType as "ROLE" | "USER",
+    targetRole: a.targetRole,
+    userId: a.userId,
+    userName: a.user?.name ?? null,
+    userEmail: a.user?.email ?? null,
+    isRequired: a.isRequired,
+    dueDate: a.dueDate,
+    assignedBy: a.assignedBy,
+    createdAt: new Date(a.createdAt).toISOString(),
   }));
 
   const quizAttempts = allUsers
@@ -137,6 +162,7 @@ export default async function AdminPage() {
       learners={learnerStats}
       courses={courseStats}
       users={userRows}
+      assignments={assignments}
       quizAttempts={quizAttempts}
       totalLessons={totalLessons}
     />
