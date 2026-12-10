@@ -2,7 +2,7 @@ import { bindings, defineConfig, defineWorker } from "cf/config";
 
 export default defineConfig({
   worker: defineWorker({
-    name: "cj-academy",
+    name: "cjacademy",
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-12-10",
     compatibilityFlags: ["nodejs_compat"],
