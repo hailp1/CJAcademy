@@ -32,7 +32,7 @@ export default async function HomePage({
   const q = (params.q || "").trim().toLowerCase();
   const activeCat = params.category || "ALL";
 
-  const courses = await prisma.course.findMany({
+  const rawCourses = await prisma.course.findMany({
     where: { isPublished: true },
     include: {
       chapters: {
@@ -47,6 +47,20 @@ export default async function HomePage({
       quizzes: true,
     },
     orderBy: { createdAt: "desc" },
+  });
+
+  // Always prioritize the flagship real-video course first
+  const isFlagship = (c: (typeof rawCourses)[number]) =>
+    c.slug === "ngay-ban-hang-thanh-cong-nvbh-cj-foods" ||
+    c.chapters.some((ch) =>
+      ch.lessons.some((l) => l.videoUrl.includes("r2.dev"))
+    );
+
+  const courses = [...rawCourses].sort((a, b) => {
+    const aReal = isFlagship(a) ? 1 : 0;
+    const bReal = isFlagship(b) ? 1 : 0;
+    if (aReal !== bReal) return bReal - aReal;
+    return 0;
   });
 
   const userProgress = user
