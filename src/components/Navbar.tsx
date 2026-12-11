@@ -70,9 +70,8 @@ export function Navbar({ user }: NavbarProps) {
   }
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
-    router.refresh();
+    await fetch("/api/auth/logout", { method: "POST", cache: "no-store" });
+    window.location.href = "/login";
   }
 
   const initials = user?.name

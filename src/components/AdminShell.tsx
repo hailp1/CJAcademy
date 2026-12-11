@@ -49,9 +49,8 @@ export function AdminShell({ user, children }: AdminShellProps) {
     : searchParams.get("tab") || "overview";
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
-    router.refresh();
+    await fetch("/api/auth/logout", { method: "POST", cache: "no-store" });
+    window.location.href = "/login";
   }
 
   const sidebarContent = (

@@ -19,6 +19,7 @@ export default function LoginPage() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        cache: "no-store",
         body: JSON.stringify({ email, password }),
       });
       const data = await res.json();
@@ -27,8 +28,7 @@ export default function LoginPage() {
         setLoading(false);
         return;
       }
-      router.push(data.user?.role === "ADMIN" ? "/admin" : "/");
-      router.refresh();
+      window.location.href = data.user?.role === "ADMIN" ? "/admin" : "/";
     } catch {
       setError("Không thể kết nối đến máy chủ");
       setLoading(false);

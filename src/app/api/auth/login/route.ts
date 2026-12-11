@@ -30,7 +30,10 @@ export async function POST(req: Request) {
     };
     await createSessionCookie(sessionUser);
 
-    return NextResponse.json({ user: sessionUser });
+    return NextResponse.json(
+      { user: sessionUser },
+      { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
+    );
   } catch (err) {
     console.error("Login error:", err);
     return NextResponse.json({ error: "Lỗi hệ thống khi đăng nhập" }, { status: 500 });

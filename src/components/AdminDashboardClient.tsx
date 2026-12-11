@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { JOB_ROLES } from "@/lib/roles";
+import { CertificateTemplate } from "@/components/CertificateTemplate";
 import {
   Users,
   BookOpen,
@@ -25,6 +26,8 @@ import {
   Target,
   HardDrive,
   RefreshCw,
+  Printer,
+  X,
 } from "lucide-react";
 
 interface LearnerStat {
@@ -211,6 +214,15 @@ export function AdminDashboardClient({
 
   const [editingUser, setEditingUser] = useState<UserRow | null>(null);
   const [editUserPassword, setEditUserPassword] = useState("");
+
+  // Certificate Auto-Template Previewer state
+  const [tplCourseId, setTplCourseId] = useState(courses[0]?.id || "");
+  const [tplLearnerName, setTplLearnerName] = useState("Nguyễn Văn An");
+  const [tplTeam, setTplTeam] = useState("SM • Kênh GT Miền Nam");
+  const [tplIssuedDate, setTplIssuedDate] = useState(() =>
+    new Date().toLocaleDateString("vi-VN")
+  );
+  const [previewAttempt, setPreviewAttempt] = useState<QuizAttemptRow | null>(null);
 
   const avgTeamPct =
     learners.length > 0 && totalLessons > 0
@@ -1158,59 +1170,202 @@ export function AdminDashboardClient({
 
       {/* TAB 4: QUIZ ATTEMPTS & CERTIFICATES */}
       {activeTab === "attempts" && (
-        <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
-          <div className="border-b border-slate-200 px-5 py-4">
-            <h2 className="text-base font-bold text-[#0F2942]">Nhật ký Kiểm tra Cuối khóa &amp; Cấp Chứng chỉ</h2>
+        <div className="space-y-6">
+          {/* Built-in Certificate Auto-Template */}
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs print:border-0 print:p-0 print:shadow-none">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 print:hidden">
+              <div>
+                <h2 className="text-base font-bold text-[#0F2942]">
+                  Mẫu Chứng Chỉ Chuẩn (Auto-Template)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Mẫu dùng chung cho tất cả khóa học — hệ thống tự động thay Tên khóa học, Tên học viên, Team và Ngày cấp bằng khi học viên đạt bài thi.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0056D2] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#00419E]"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                In / Lưu PDF mẫu
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
+              <div>
+                <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Chọn khóa học
+                </label>
+                <select
+                  value={tplCourseId}
+                  onChange={(e) => setTplCourseId(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-[#0056D2] focus:bg-white"
+                >
+                  {courses.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Tên học viên
+                </label>
+                <input
+                  type="text"
+                  value={tplLearnerName}
+                  onChange={(e) => setTplLearnerName(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-[#0056D2] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Team / Bộ phận
+                </label>
+                <input
+                  type="text"
+                  value={tplTeam}
+                  onChange={(e) => setTplTeam(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-[#0056D2] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Ngày cấp bằng
+                </label>
+                <input
+                  type="text"
+                  value={tplIssuedDate}
+                  onChange={(e) => setTplIssuedDate(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-[#0056D2] focus:bg-white"
+                />
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <CertificateTemplate
+                learnerName={tplLearnerName || "Tên học viên"}
+                team={tplTeam || "Team / Bộ phận"}
+                courseTitle={
+                  courses.find((c) => c.id === tplCourseId)?.title ||
+                  "Tên khóa học CJ Foods Academy"
+                }
+                issuedDate={tplIssuedDate || new Date().toLocaleDateString("vi-VN")}
+                certCode="CJA-TEMPLATE-PREVIEW"
+                score={100}
+              />
+            </div>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th className="px-5 py-3">Học viên</th>
-                  <th className="px-5 py-3">Khóa học / Bài thi</th>
-                  <th className="px-5 py-3">Điểm số</th>
-                  <th className="px-5 py-3">Kết quả</th>
-                  <th className="px-5 py-3">Thời gian nộp</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {quizAttempts.map((a) => (
-                  <tr key={a.id} className="hover:bg-slate-50/70">
-                    <td className="px-5 py-3.5">
-                      <p className="font-semibold text-slate-900">{a.userName}</p>
-                      <p className="text-xs text-slate-500">{a.department}</p>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <p className="font-medium text-slate-800">{a.courseTitle}</p>
-                      <p className="text-xs text-slate-500">{a.quizTitle}</p>
-                    </td>
-                    <td className="px-5 py-3.5 font-bold text-[#0F2942]">{a.score}%</td>
-                    <td className="px-5 py-3.5">
-                      {a.passed ? (
-                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
-                          ĐẠT • Cấp chứng chỉ
-                        </span>
-                      ) : (
-                        <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-700">
-                          Chưa đạt
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-5 py-3.5 text-xs text-slate-500">
-                      {new Date(a.completedAt).toLocaleString("vi-VN")}
-                    </td>
-                  </tr>
-                ))}
-                {quizAttempts.length === 0 && (
+
+          <div className="rounded-xl border border-slate-200 bg-white shadow-xs print:hidden">
+            <div className="border-b border-slate-200 px-5 py-4">
+              <h2 className="text-base font-bold text-[#0F2942]">Nhật ký Kiểm tra Cuối khóa &amp; Cấp Chứng chỉ</h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                   <tr>
-                    <td colSpan={5} className="px-5 py-8 text-center text-sm text-slate-500">
-                      Chưa có lượt làm bài thi nào được ghi nhận.
-                    </td>
+                    <th className="px-5 py-3">Học viên</th>
+                    <th className="px-5 py-3">Khóa học / Bài thi</th>
+                    <th className="px-5 py-3">Điểm số</th>
+                    <th className="px-5 py-3">Kết quả</th>
+                    <th className="px-5 py-3">Thời gian nộp</th>
+                    <th className="px-5 py-3 text-right">Chứng chỉ</th>
                   </tr>
-                )}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {quizAttempts.map((a) => (
+                    <tr key={a.id} className="hover:bg-slate-50/70">
+                      <td className="px-5 py-3.5">
+                        <p className="font-semibold text-slate-900">{a.userName}</p>
+                        <p className="text-xs text-slate-500">{a.department}</p>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <p className="font-medium text-slate-800">{a.courseTitle}</p>
+                        <p className="text-xs text-slate-500">{a.quizTitle}</p>
+                      </td>
+                      <td className="px-5 py-3.5 font-bold text-[#0F2942]">{a.score}%</td>
+                      <td className="px-5 py-3.5">
+                        {a.passed ? (
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                            ĐẠT • Cấp chứng chỉ
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-700">
+                            Chưa đạt
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5 text-xs text-slate-500">
+                        {new Date(a.completedAt).toLocaleString("vi-VN")}
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        {a.passed ? (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewAttempt(a)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-[#0056D2] transition hover:bg-blue-50"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            Xem bằng
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {quizAttempts.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="px-5 py-8 text-center text-sm text-slate-500">
+                        Chưa có lượt làm bài thi nào được ghi nhận.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
+
+          {/* Modal previewing a learner's issued certificate */}
+          {previewAttempt && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+              <div className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-slate-100 p-4 sm:p-6">
+                <div className="mb-3 flex items-center justify-between print:hidden">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Chứng chỉ của {previewAttempt.userName}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0056D2] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#00419E]"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      In / Lưu PDF
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewAttempt(null)}
+                      className="rounded-lg border border-slate-300 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+                <CertificateTemplate
+                  learnerName={previewAttempt.userName}
+                  team={previewAttempt.department}
+                  courseTitle={previewAttempt.courseTitle}
+                  issuedDate={new Date(previewAttempt.completedAt).toLocaleDateString("vi-VN")}
+                  certCode={`CJA-${previewAttempt.id.slice(-6).toUpperCase()}`}
+                  score={previewAttempt.score}
+                />
+              </div>
+            </div>
+          )}
         </div>
       )}
 
