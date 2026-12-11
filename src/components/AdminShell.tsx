@@ -15,6 +15,7 @@ import {
   Menu,
   X,
   ShieldCheck,
+  HardDrive,
 } from "lucide-react";
 
 interface AdminShellProps {
@@ -34,6 +35,7 @@ const NAV_ITEMS = [
   { id: "users", label: "Nhân sự & Phân quyền", href: "/admin?tab=users", icon: Users },
   { id: "attempts", label: "Lịch sử Thi & Chứng chỉ", href: "/admin?tab=attempts", icon: ClipboardCheck },
   { id: "reports", label: "Ma trận & Báo cáo", href: "/admin?tab=reports", icon: FileSpreadsheet },
+  { id: "quota", label: "Quota Cloudflare Free", href: "/admin?tab=quota", icon: HardDrive },
 ];
 
 export function AdminShell({ user, children }: AdminShellProps) {

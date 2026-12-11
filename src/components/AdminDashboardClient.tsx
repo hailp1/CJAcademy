@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { JOB_ROLES } from "@/lib/roles";
@@ -23,6 +23,8 @@ import {
   BarChart3,
   Upload,
   Target,
+  HardDrive,
+  RefreshCw,
 } from "lucide-react";
 
 interface LearnerStat {
@@ -96,7 +98,27 @@ interface QuizAttemptRow {
   completedAt: string;
 }
 
-type AdminTab = "overview" | "profiles" | "courses" | "users" | "attempts" | "reports";
+type AdminTab = "overview" | "profiles" | "courses" | "users" | "attempts" | "reports" | "quota";
+
+interface QuotaData {
+  r2: {
+    usedBytes: number;
+    usedMB: number;
+    limitGB: number;
+    pct: number;
+    objectCount: number;
+    topFiles: { key: string; sizeMB: number }[];
+  };
+  d1: {
+    usedBytes: number;
+    usedKB: number;
+    limitGB: number;
+    pct: number;
+    rows: { users: number; courses: number; lessons: number; progress: number; attempts: number };
+  };
+  workers: { dailyRequestLimit: number; note: string };
+  checkedAt: string;
+}
 
 export function AdminDashboardClient({
   currentUserId,
@@ -118,7 +140,26 @@ export function AdminDashboardClient({
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlTab = searchParams.get("tab") as AdminTab | null;
-  const activeTab: AdminTab = urlTab && ["overview", "profiles", "courses", "users", "attempts", "reports"].includes(urlTab) ? urlTab : "overview";
+  const activeTab: AdminTab = urlTab && ["overview", "profiles", "courses", "users", "attempts", "reports", "quota"].includes(urlTab) ? urlTab : "overview";
+
+  const [quota, setQuota] = useState<QuotaData | null>(null);
+  const [quotaLoading, setQuotaLoading] = useState(false);
+
+  async function loadQuota() {
+    setQuotaLoading(true);
+    try {
+      const res = await fetch("/api/admin/quota");
+      if (res.ok) setQuota(await res.json());
+    } finally {
+      setQuotaLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (activeTab === "quota" && !quota) {
+      loadQuota();
+    }
+  }, [activeTab]);
 
   // Bulk import state
   const [showBulkModal, setShowBulkModal] = useState(false);
@@ -513,6 +554,7 @@ export function AdminDashboardClient({
             {activeTab === "users" && "Quản lý Nhân sự & Phân quyền"}
             {activeTab === "attempts" && "Lịch sử Kiểm tra & Cấp Chứng chỉ"}
             {activeTab === "reports" && "Ma trận Đào tạo & Xuất Báo cáo"}
+            {activeTab === "quota" && "Giám sát Dung lượng Miễn phí Cloudflare"}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             Cổng quản trị tập trung LMS — CJ Foods Việt Nam
@@ -593,6 +635,7 @@ export function AdminDashboardClient({
           { id: "users", label: `Nhân sự (${users.length})`, icon: Users },
           { id: "attempts", label: `Thi & Chứng chỉ`, icon: ClipboardCheck },
           { id: "reports", label: `Ma trận & Báo cáo`, icon: Download },
+          { id: "quota", label: `Quota Cloudflare`, icon: HardDrive },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -1242,6 +1285,128 @@ export function AdminDashboardClient({
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {/* TAB 7: CLOUDFLARE FREE QUOTA MONITOR */}
+      {activeTab === "quota" && (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div>
+              <h2 className="text-base font-bold text-[#0F2942]">
+                Theo dõi Giới hạn Gói Miễn phí (Cloudflare Free Tier)
+              </h2>
+              <p className="text-xs text-slate-500">
+                Đo lường trực tiếp dung lượng thực tế trên R2 (`cj-academy-media`) &amp; D1 (`cj-academy-db`) để cảnh báo sớm trước khi chạm ngưỡng tính phí.
+              </p>
+            </div>
+            <button
+              onClick={loadQuota}
+              disabled={quotaLoading}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#0F2942] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173B5E] disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${quotaLoading ? "animate-spin" : ""}`} />
+              {quotaLoading ? "Đang đo..." : "Làm mới số liệu thực tế"}
+            </button>
+          </div>
+
+          {quota && (
+            <>
+              <div className="grid gap-4 md:grid-cols-3">
+                {/* R2 Storage */}
+                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase text-slate-500">Cloudflare R2 Storage</span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        quota.r2.pct >= 80
+                          ? "bg-rose-50 text-rose-700"
+                          : "bg-emerald-50 text-emerald-700"
+                      }`}
+                    >
+                      {quota.r2.pct >= 80 ? "Sắp chạm ngưỡng" : "Trong hạn mức Free"}
+                    </span>
+                  </div>
+                  <p className="mt-3 text-2xl font-extrabold text-[#0F2942]">
+                    {quota.r2.usedMB} MB <span className="text-sm font-medium text-slate-400">/ {quota.r2.limitGB} GB</span>
+                  </p>
+                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className="h-full rounded-full bg-[#0056D2]"
+                      style={{ width: `${Math.min(100, Math.max(1.5, quota.r2.pct))}%` }}
+                    />
+                  </div>
+                  <p className="mt-2 text-xs text-slate-500">
+                    Đã sử dụng <strong>{quota.r2.pct}%</strong> • {quota.r2.objectCount} tệp media (Video/PDF/Ảnh) • Egress miễn phí không giới hạn.
+                  </p>
+                </div>
+
+                {/* D1 Database */}
+                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase text-slate-500">Cloudflare D1 Database</span>
+                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                      Trong hạn mức Free
+                    </span>
+                  </div>
+                  <p className="mt-3 text-2xl font-extrabold text-[#0F2942]">
+                    {quota.d1.usedKB} KB <span className="text-sm font-medium text-slate-400">/ {quota.d1.limitGB} GB</span>
+                  </p>
+                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className="h-full rounded-full bg-emerald-600"
+                      style={{ width: `${Math.min(100, Math.max(1, quota.d1.pct))}%` }}
+                    />
+                  </div>
+                  <p className="mt-2 text-xs text-slate-500">
+                    {quota.d1.rows.users} users • {quota.d1.rows.courses} khóa học • {quota.d1.rows.lessons} bài • {quota.d1.rows.attempts} lượt thi.
+                  </p>
+                </div>
+
+                {/* Workers Requests */}
+                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase text-slate-500">Workers Free Quota</span>
+                    <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-[#0056D2]">
+                      Tối ưu CDN
+                    </span>
+                  </div>
+                  <p className="mt-3 text-2xl font-extrabold text-[#0F2942]">
+                    100,000 <span className="text-sm font-medium text-slate-400">req / ngày</span>
+                  </p>
+                  <p className="mt-3 text-xs leading-relaxed text-slate-600">{quota.workers.note}</p>
+                  <p className="mt-2 text-[11px] text-slate-400">
+                    Cập nhật lúc: {new Date(quota.checkedAt).toLocaleString("vi-VN")}
+                  </p>
+                </div>
+              </div>
+
+              {/* Top files consuming R2 storage */}
+              <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
+                <div className="border-b border-slate-200 px-5 py-3.5">
+                  <h3 className="text-sm font-bold text-[#0F2942]">Chi tiết Dung lượng Tệp trên R2 (`cj-academy-media`)</h3>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-slate-200 bg-slate-50 font-semibold uppercase text-slate-500">
+                      <tr>
+                        <th className="px-5 py-3">Đường dẫn tệp trên R2</th>
+                        <th className="px-5 py-3 text-right">Dung lượng</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {quota.r2.topFiles.map((f) => (
+                        <tr key={f.key} className="hover:bg-slate-50/70">
+                          <td className="px-5 py-2.5 font-mono text-slate-700">{f.key}</td>
+                          <td className="px-5 py-2.5 text-right font-bold text-[#0F2942]">{f.sizeMB} MB</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       )}
 
