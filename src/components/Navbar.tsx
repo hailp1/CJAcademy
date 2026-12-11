@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { Search, BookOpen, BarChart3, LogOut, ChevronDown, Bell, ExternalLink, Clock } from "lucide-react";
+import { Search, BookOpen, LogOut, ChevronDown, Bell, ExternalLink, Clock } from "lucide-react";
 
 interface NotificationItem {
   id: string;
@@ -240,19 +240,6 @@ export function Navbar({ user }: NavbarProps) {
                 }`}
               >
                 Lộ trình &amp; Báo cáo
-              </Link>
-            )}
-            {user?.role === "ADMIN" && (
-              <Link
-                href="/admin"
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition ${
-                  pathname.startsWith("/admin")
-                    ? "text-[#0056D2] bg-[#F0F6FF]"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                }`}
-              >
-                <BarChart3 className="h-4 w-4" />
-                Quản trị & Tracking
               </Link>
             )}
           </nav>
