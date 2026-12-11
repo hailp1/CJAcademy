@@ -142,12 +142,8 @@ export function CertificateTemplate({
               Ngày cấp: <strong className="text-slate-700">{issuedDate}</strong>
             </span>
             <span className="text-slate-300">•</span>
-            <span>
-              Đơn vị cấp: <strong className="text-[#0F2942]">SE - CJ Foods VN</strong>
-            </span>
-            <span className="text-slate-300">•</span>
             <span className="font-mono text-slate-500">
-              Mã xác thực: {certCode}
+              Certificate ID: {certCode}
             </span>
           </div>
         </div>

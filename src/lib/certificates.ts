@@ -2,23 +2,23 @@ import { prisma } from "@/lib/prisma";
 
 let tableEnsured = false;
 
+const CREATE_CERT_TABLE_SQL =
+  'CREATE TABLE IF NOT EXISTS "Certificate" ("id" TEXT NOT NULL PRIMARY KEY, "certCode" TEXT NOT NULL UNIQUE, "learnerName" TEXT NOT NULL, "team" TEXT NOT NULL, "courseTitle" TEXT NOT NULL, "issuedDate" TEXT NOT NULL, "score" INTEGER, "courseId" TEXT, "userId" TEXT, "issuedBy" TEXT NOT NULL DEFAULT \'SE - CJ Foods VN\', "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)';
+
 export async function ensureCertificateTable() {
   if (tableEnsured) return;
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS "Certificate" (
-      "id" TEXT NOT NULL PRIMARY KEY,
-      "certCode" TEXT NOT NULL UNIQUE,
-      "learnerName" TEXT NOT NULL,
-      "team" TEXT NOT NULL,
-      "courseTitle" TEXT NOT NULL,
-      "issuedDate" TEXT NOT NULL,
-      "score" INTEGER,
-      "courseId" TEXT,
-      "userId" TEXT,
-      "issuedBy" TEXT NOT NULL DEFAULT 'SE - CJ Foods VN',
-      "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
+  try {
+    const mod = await import("cloudflare:workers");
+    const db = (mod.env as { DB?: { prepare: (q: string) => { run: () => Promise<unknown> } } })?.DB;
+    if (db) {
+      await db.prepare(CREATE_CERT_TABLE_SQL).run();
+      tableEnsured = true;
+      return;
+    }
+  } catch {
+    // Fallback to Prisma raw execution in local Node environment
+  }
+  await prisma.$executeRawUnsafe(CREATE_CERT_TABLE_SQL);
   tableEnsured = true;
 }
 

@@ -226,7 +226,8 @@ export function AdminDashboardClient({
     score: number | null;
     createdAt: string;
   }
-  const [tplCourseId, setTplCourseId] = useState(courses[0]?.id || "");
+  const [tplCourseId, setTplCourseId] = useState(courses[0]?.id || "__CUSTOM__");
+  const [tplCustomCourseTitle, setTplCustomCourseTitle] = useState("");
   const [tplLearnerName, setTplLearnerName] = useState("Nguyễn Văn An");
   const [tplTeam, setTplTeam] = useState("SM • Kênh GT Miền Nam");
   const [tplIssuedDate, setTplIssuedDate] = useState(() =>
@@ -249,10 +250,12 @@ export function AdminDashboardClient({
   }, [activeTab]);
 
   async function issueCertificateToDb(andPrint = false) {
-    const courseTitle =
-      courses.find((c) => c.id === tplCourseId)?.title ||
-      "Tên khóa học CJ Foods Academy";
-    if (!tplLearnerName.trim() || !tplTeam.trim()) return;
+    const isCustom = tplCourseId === "__CUSTOM__";
+    const courseTitle = isCustom
+      ? tplCustomCourseTitle.trim()
+      : courses.find((c) => c.id === tplCourseId)?.title ||
+        "Tên khóa học CJ Foods Academy";
+    if (!tplLearnerName.trim() || !tplTeam.trim() || !courseTitle) return;
     setIssuingCert(true);
     setTplSavedMsg("");
     try {
@@ -266,7 +269,7 @@ export function AdminDashboardClient({
           courseTitle,
           issuedDate: tplIssuedDate.trim() || new Date().toLocaleDateString("vi-VN"),
           score: 100,
-          courseId: tplCourseId || null,
+          courseId: isCustom ? null : tplCourseId || null,
         }),
       });
       const data = await res.json();
@@ -1305,7 +1308,23 @@ export function AdminDashboardClient({
                       {c.title}
                     </option>
                   ))}
+                  <option value="__CUSTOM__">
+                    + Tự nhập tên khóa học ngoài hệ thống...
+                  </option>
                 </select>
+                {tplCourseId === "__CUSTOM__" && (
+                  <input
+                    type="text"
+                    value={tplCustomCourseTitle}
+                    onChange={(e) => {
+                      setTplCustomCourseTitle(e.target.value);
+                      setTplCertCode("CJA-TEMPLATE-PREVIEW");
+                      setTplSavedMsg("");
+                    }}
+                    placeholder="VD: Workshop Coaching Thực địa Q4/2026"
+                    className="mt-2 w-full rounded-lg border border-[#0056D2]/40 bg-white px-3 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-[#0056D2]"
+                  />
+                )}
               </div>
               <div>
                 <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -1359,8 +1378,10 @@ export function AdminDashboardClient({
                 learnerName={tplLearnerName || "Tên học viên"}
                 team={tplTeam || "Team / Bộ phận"}
                 courseTitle={
-                  courses.find((c) => c.id === tplCourseId)?.title ||
-                  "Tên khóa học CJ Foods Academy"
+                  tplCourseId === "__CUSTOM__"
+                    ? tplCustomCourseTitle || "Tên khóa học / chương trình đào tạo"
+                    : courses.find((c) => c.id === tplCourseId)?.title ||
+                      "Tên khóa học CJ Foods Academy"
                 }
                 issuedDate={tplIssuedDate || new Date().toLocaleDateString("vi-VN")}
                 certCode={tplCertCode}
