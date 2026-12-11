@@ -10,38 +10,83 @@ export default async function AdminPage() {
   if (!user) redirect("/login");
   if (user.role !== "ADMIN") redirect("/");
 
-  const courses = await prisma.course.findMany({
-    include: {
-      chapters: { include: { lessons: { include: { progress: true } } } },
-      quizzes: { include: { attempts: true } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-
-  const allUsers = await prisma.user.findMany({
-    include: {
-      progress: true,
-      attempts: {
-        include: {
-          quiz: {
-            include: {
-              course: { select: { title: true, slug: true } },
+  const [courses, allUsers, rawAssignments] = await Promise.all([
+    prisma.course.findMany({
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        category: true,
+        instructor: true,
+        description: true,
+        thumbnailUrl: true,
+        isPublished: true,
+        chapters: {
+          select: {
+            id: true,
+            lessons: {
+              select: { id: true },
             },
           },
         },
-        orderBy: { completedAt: "desc" },
+        quizzes: {
+          select: { id: true },
+        },
       },
-    },
-    orderBy: { name: "asc" },
-  });
-
-  const rawAssignments = await prisma.courseAssignment.findMany({
-    include: {
-      course: { select: { id: true, title: true, slug: true } },
-      user: { select: { id: true, name: true, email: true, jobRole: true } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.user.findMany({
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        jobRole: true,
+        department: true,
+        createdAt: true,
+        progress: {
+          select: {
+            lessonId: true,
+            isCompleted: true,
+            maxWatchedSec: true,
+            lastWatchedAt: true,
+          },
+        },
+        attempts: {
+          select: {
+            id: true,
+            score: true,
+            passed: true,
+            completedAt: true,
+            quiz: {
+              select: {
+                title: true,
+                course: { select: { id: true, title: true, slug: true } },
+              },
+            },
+          },
+          orderBy: { completedAt: "desc" },
+        },
+      },
+      orderBy: { name: "asc" },
+    }),
+    prisma.courseAssignment.findMany({
+      select: {
+        id: true,
+        courseId: true,
+        targetType: true,
+        targetRole: true,
+        userId: true,
+        isRequired: true,
+        dueDate: true,
+        assignedBy: true,
+        createdAt: true,
+        course: { select: { id: true, title: true } },
+        user: { select: { id: true, name: true, email: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
 
   const learners = allUsers.filter((u) => u.role === "LEARNER");
 
@@ -49,6 +94,10 @@ export default async function AdminPage() {
     (sum, c) => sum + c.chapters.reduce((s, ch) => s + ch.lessons.length, 0),
     0
   );
+
+  // Aggregate per-lesson completion & per-course quiz pass counts from learners in O(N)
+  const lessonDoneCounts = new Map<string, number>();
+  const coursePassedUsers = new Map<string, Set<string>>();
 
   const learnerStats = learners.map((l) => {
     const completedLessons = l.progress.filter((p) => p.isCompleted).length;
@@ -68,7 +117,22 @@ export default async function AdminPage() {
             .toISOString()
         : null;
 
-    const progressSet = new Set(l.progress.filter((p) => p.isCompleted).map((p) => p.lessonId));
+    const progressSet = new Set<string>();
+    for (const p of l.progress) {
+      if (p.isCompleted) {
+        progressSet.add(p.lessonId);
+        lessonDoneCounts.set(p.lessonId, (lessonDoneCounts.get(p.lessonId) || 0) + 1);
+      }
+    }
+
+    for (const a of l.attempts) {
+      if (a.passed) {
+        const cid = a.quiz.course.id;
+        if (!coursePassedUsers.has(cid)) coursePassedUsers.set(cid, new Set());
+        coursePassedUsers.get(cid)!.add(l.id);
+      }
+    }
+
     const perCourse: Record<string, { pct: number; passed: boolean }> = {};
     for (const c of courses) {
       const cLessons = c.chapters.flatMap((ch) => ch.lessons);
@@ -98,14 +162,11 @@ export default async function AdminPage() {
   const courseStats = courses.map((c) => {
     const lessons = c.chapters.flatMap((ch) => ch.lessons);
     const completedTotal = lessons.reduce(
-      (sum, ls) => sum + ls.progress.filter((p) => p.isCompleted).length,
+      (sum, ls) => sum + (lessonDoneCounts.get(ls.id) || 0),
       0
     );
     const denom = Math.max(1, learners.length * lessons.length);
     const avgCompletionPct = Math.round((completedTotal / denom) * 100);
-    const passedUserIds = new Set(
-      c.quizzes.flatMap((qz) => qz.attempts.filter((a) => a.passed).map((a) => a.userId))
-    );
 
     return {
       id: c.id,
@@ -120,7 +181,7 @@ export default async function AdminPage() {
       lessonsCount: lessons.length,
       quizzesCount: c.quizzes.length,
       avgCompletionPct,
-      quizPassCount: passedUserIds.size,
+      quizPassCount: coursePassedUsers.get(c.id)?.size || 0,
     };
   });
 
