@@ -139,7 +139,7 @@ export function Navbar({ user }: NavbarProps) {
             )}
           </div>
           <div className="hidden text-[11px] text-slate-400 sm:block">
-            CJ Foods Việt Nam • Hệ thống Đào tạo Nội bộ FMCG
+            CJ Foods Việt Nam • Hệ thống Đào tạo Nội bộ Sales Domestic
           </div>
         </div>
       </div>
