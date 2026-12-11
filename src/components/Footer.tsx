@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 export function Footer() {
   const pathname = usePathname();
-  if (pathname.includes("/learn")) return null;
+  if (pathname.includes("/learn") || pathname.startsWith("/admin")) return null;
 
   return (
     <footer className="mt-16 border-t border-slate-200 bg-[#F5F7F8] text-slate-600">

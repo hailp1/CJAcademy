@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { JOB_ROLES } from "@/lib/roles";
 import {
@@ -38,6 +38,7 @@ interface LearnerStat {
   passedCourses: number;
   bestScore: number | null;
   lastActive: string | null;
+  perCourse: Record<string, { pct: number; passed: boolean }>;
 }
 
 interface CourseStat {
@@ -95,7 +96,7 @@ interface QuizAttemptRow {
   completedAt: string;
 }
 
-type AdminTab = "overview" | "profiles" | "courses" | "users" | "attempts";
+type AdminTab = "overview" | "profiles" | "courses" | "users" | "attempts" | "reports";
 
 export function AdminDashboardClient({
   currentUserId,
@@ -115,7 +116,17 @@ export function AdminDashboardClient({
   totalLessons: number;
 }) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const searchParams = useSearchParams();
+  const urlTab = searchParams.get("tab") as AdminTab | null;
+  const activeTab: AdminTab = urlTab && ["overview", "profiles", "courses", "users", "attempts", "reports"].includes(urlTab) ? urlTab : "overview";
+
+  // Bulk import state
+  const [showBulkModal, setShowBulkModal] = useState(false);
+  const [bulkText, setBulkText] = useState(
+    "Nguyễn Thị Hoa, hoa.nguyen@cjacademy.local, SS, GT Sales Miền Bắc, Learner123!\nTrần Văn Nam, nam.tran@cjacademy.local, ASM, GT Sales Miền Trung, Learner123!"
+  );
+  const [bulkResult, setBulkResult] = useState("");
+  const [bulkSaving, setBulkSaving] = useState(false);
 
   // Search & filter states
   const [learnerQuery, setLearnerQuery] = useState("");
@@ -420,6 +431,61 @@ export function AdminDashboardClient({
     router.refresh();
   }
 
+  async function handleBulkImport(e: React.FormEvent) {
+    e.preventDefault();
+    setBulkSaving(true);
+    setBulkResult("");
+    try {
+      const rows = bulkText
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const [name, email, jobRole, department, password] = line.split(",").map((s) => (s || "").trim());
+          return { name, email, jobRole, department, password };
+        });
+      const res = await fetch("/api/admin/users/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rows }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setBulkResult(`Đã tạo ${data.createdCount} tài khoản, bỏ qua ${data.skippedCount}.`);
+        router.refresh();
+      } else {
+        setBulkResult(data.error || "Import thất bại");
+      }
+    } finally {
+      setBulkSaving(false);
+    }
+  }
+
+  function exportMatrixCsv() {
+    const headers = ["Họ tên", "Email", "Chức danh", "Phòng ban", ...courses.map((c) => c.title)];
+    const rows = learners.map((l) => [
+      l.name,
+      l.email,
+      l.jobRole,
+      l.department,
+      ...courses.map((c) => {
+        const st = l.perCourse[c.id];
+        if (!st) return "0%";
+        return st.passed ? `${st.pct}% (Đạt)` : `${st.pct}%`;
+      }),
+    ]);
+    const csv =
+      "\uFEFF" +
+      [headers, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `cj_academy_training_matrix_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function handleDeleteUser(u: UserRow) {
     if (!confirm(`Xoá tài khoản ${u.name} (${u.email})?`)) return;
     const res = await fetch("/api/admin/users", {
@@ -436,32 +502,40 @@ export function AdminDashboardClient({
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-7xl">
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-[#0056D2]">
-            <Shield className="h-3.5 w-3.5" />
-            LMS Admin Portal • SE - CJ Foods VN
-          </span>
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#0F2942] sm:text-3xl">
-            Quản trị Đào tạo &amp; Tracking Nhân sự
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#0F2942]">
+            {activeTab === "overview" && "Tổng quan Hệ thống & Tracking Học viên"}
+            {activeTab === "profiles" && "Hồ sơ Học tập & Gán Khóa học theo Vai trò"}
+            {activeTab === "courses" && "Quản lý Danh mục Khóa học"}
+            {activeTab === "users" && "Quản lý Nhân sự & Phân quyền"}
+            {activeTab === "attempts" && "Lịch sử Kiểm tra & Cấp Chứng chỉ"}
+            {activeTab === "reports" && "Ma trận Đào tạo & Xuất Báo cáo"}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Quản lý khóa học, phân quyền học viên, theo dõi tiến độ video, điểm thi và chứng chỉ toàn hệ thống.
+          <p className="mt-1 text-sm text-slate-500">
+            Cổng quản trị tập trung LMS — CJ Foods Việt Nam
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <button
+            onClick={() => setShowBulkModal(true)}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
+          >
+            <Upload className="h-4 w-4 text-[#0056D2]" />
+            Import nhân sự
+          </button>
+          <button
             onClick={() => setShowUserModal(true)}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
           >
             <Users className="h-4 w-4 text-[#0056D2]" />
             + Thêm nhân sự
           </button>
           <button
             onClick={() => setShowCreateCourse(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#0056D2] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#00419E]"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#0056D2] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#00419E]"
           >
             <PlusCircle className="h-4 w-4" />
             Tạo khóa học mới
@@ -510,37 +584,71 @@ export function AdminDashboardClient({
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="mb-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+      {/* Quick Mobile Tabs */}
+      <div className="mb-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3 lg:hidden">
         {[
-          { id: "overview", label: "Tracking Học viên & Báo cáo", icon: BarChart3 },
-          { id: "profiles", label: `Hồ sơ & Gán Khóa học (${assignments.length})`, icon: Target },
-          { id: "courses", label: `Quản lý Khóa học (${courses.length})`, icon: BookOpen },
-          { id: "users", label: `Nhân sự & Phân quyền (${users.length})`, icon: Users },
-          { id: "attempts", label: `Lịch sử Thi & Chứng chỉ (${quizAttempts.length})`, icon: ClipboardCheck },
+          { id: "overview", label: "Tổng quan", icon: BarChart3 },
+          { id: "profiles", label: `Hồ sơ & Gán (${assignments.length})`, icon: Target },
+          { id: "courses", label: `Khóa học (${courses.length})`, icon: BookOpen },
+          { id: "users", label: `Nhân sự (${users.length})`, icon: Users },
+          { id: "attempts", label: `Thi & Chứng chỉ`, icon: ClipboardCheck },
+          { id: "reports", label: `Ma trận & Báo cáo`, icon: Download },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
           return (
-            <button
+            <Link
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as AdminTab)}
-              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+              href={`/admin?tab=${tab.id}`}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 active
                   ? "bg-[#0F2942] text-white shadow-xs"
                   : "bg-white text-slate-600 hover:bg-slate-100"
               }`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-3.5 w-3.5" />
               {tab.label}
-            </button>
+            </Link>
           );
         })}
       </div>
 
       {/* TAB 1: OVERVIEW & LEARNER TRACKING */}
       {activeTab === "overview" && (
-        <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
+        <div className="space-y-6">
+          {/* Role Progress Summary */}
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <h2 className="mb-4 text-sm font-bold uppercase tracking-wide text-[#0F2942]">
+              Tiến độ Đào tạo theo 7 Chức danh (SM / SS / ASM / KAM / RSM / Trade / SO)
+            </h2>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-7">
+              {JOB_ROLES.map((r) => {
+                const roleLearners = learners.filter((l) => l.jobRole === r.code);
+                const rolePct =
+                  roleLearners.length > 0 && totalLessons > 0
+                    ? Math.round(
+                        (roleLearners.reduce((a, l) => a + l.completedLessons, 0) /
+                          (roleLearners.length * totalLessons)) *
+                          100
+                      )
+                    : 0;
+                return (
+                  <div key={r.code} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-[#0F2942] text-xs">{r.code}</span>
+                      <span className="text-[11px] font-semibold text-slate-500">{roleLearners.length} HV</span>
+                    </div>
+                    <p className="mt-2 text-xl font-extrabold text-[#0056D2]">{rolePct}%</p>
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                      <div className="h-full rounded-full bg-[#0056D2]" style={{ width: `${rolePct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative">
@@ -652,6 +760,7 @@ export function AdminDashboardClient({
                 )}
               </tbody>
             </table>
+          </div>
           </div>
         </div>
       )}
@@ -1058,6 +1167,119 @@ export function AdminDashboardClient({
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 6: TRAINING MATRIX & REPORTS */}
+      {activeTab === "reports" && (
+        <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+            <div>
+              <h2 className="text-base font-bold text-[#0F2942]">Ma trận Đào tạo (Học viên × Khóa học)</h2>
+              <p className="text-xs text-slate-500">Theo dõi trạng thái hoàn thành &amp; chứng chỉ từng khóa học cho toàn bộ nhân sự.</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={exportCsv}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <Download className="h-3.5 w-3.5 text-[#0056D2]" />
+                CSV Tổng hợp
+              </button>
+              <button
+                onClick={exportMatrixCsv}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0056D2] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#00419E]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Xuất CSV Ma trận
+              </button>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-slate-200 bg-slate-50 font-semibold uppercase text-slate-500">
+                <tr>
+                  <th className="sticky left-0 bg-slate-50 px-4 py-3">Nhân sự</th>
+                  <th className="px-3 py-3">Vai trò</th>
+                  {courses.map((c) => (
+                    <th key={c.id} className="min-w-[140px] px-3 py-3">
+                      <span className="line-clamp-2">{c.title}</span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {learners.map((l) => (
+                  <tr key={l.id} className="hover:bg-slate-50/70">
+                    <td className="sticky left-0 bg-white px-4 py-3 font-semibold text-slate-900">
+                      {l.name}
+                      <span className="block text-[11px] font-normal text-slate-500">{l.department}</span>
+                    </td>
+                    <td className="px-3 py-3">
+                      <span className="rounded bg-slate-100 px-2 py-0.5 font-bold text-slate-700">{l.jobRole}</span>
+                    </td>
+                    {courses.map((c) => {
+                      const st = l.perCourse[c.id] || { pct: 0, passed: false };
+                      return (
+                        <td key={c.id} className="px-3 py-3">
+                          {st.passed ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-bold text-emerald-700">
+                              <Award className="h-3 w-3" /> {st.pct}% • Đạt
+                            </span>
+                          ) : st.pct > 0 ? (
+                            <span className="rounded-full bg-blue-50 px-2 py-0.5 font-bold text-[#0056D2]">
+                              {st.pct}%
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">0%</span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: BULK IMPORT USERS */}
+      {showBulkModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-bold text-[#0F2942]">Import Hàng Loạt Nhân Sự</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Mỗi dòng 1 nhân sự theo định dạng: <code>Họ tên, Email, Chức danh (SM/SS/ASM/KAM/RSM/Trade/SO), Phòng ban, Mật khẩu</code>
+            </p>
+            <form onSubmit={handleBulkImport} className="mt-4 space-y-3">
+              <textarea
+                rows={6}
+                value={bulkText}
+                onChange={(e) => setBulkText(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 p-3 font-mono text-xs outline-none focus:border-[#0056D2]"
+              />
+              {bulkResult && (
+                <p className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-[#0056D2]">{bulkResult}</p>
+              )}
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowBulkModal(false)}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600"
+                >
+                  Đóng
+                </button>
+                <button
+                  type="submit"
+                  disabled={bulkSaving}
+                  className="rounded-lg bg-[#0056D2] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00419E] disabled:opacity-50"
+                >
+                  {bulkSaving ? "Đang import..." : "Import ngay"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

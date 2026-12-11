@@ -68,6 +68,16 @@ export default async function AdminPage() {
             .toISOString()
         : null;
 
+    const progressSet = new Set(l.progress.filter((p) => p.isCompleted).map((p) => p.lessonId));
+    const perCourse: Record<string, { pct: number; passed: boolean }> = {};
+    for (const c of courses) {
+      const cLessons = c.chapters.flatMap((ch) => ch.lessons);
+      const doneCount = cLessons.filter((ls) => progressSet.has(ls.id)).length;
+      const pct = cLessons.length > 0 ? Math.round((doneCount / cLessons.length) * 100) : 0;
+      const passed = l.attempts.some((a) => a.passed && a.quiz.course.slug === c.slug);
+      perCourse[c.id] = { pct, passed };
+    }
+
     return {
       id: l.id,
       name: l.name,
@@ -81,6 +91,7 @@ export default async function AdminPage() {
       passedCourses,
       bestScore,
       lastActive,
+      perCourse,
     };
   });
 

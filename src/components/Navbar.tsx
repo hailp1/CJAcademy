@@ -17,8 +17,8 @@ export function Navbar({ user }: NavbarProps) {
   const router = useRouter();
   const pathname = usePathname();
 
-  // Classroom mode uses its own dedicated slim header inside CoursePlayerClient
-  if (pathname.includes("/learn")) {
+  // Classroom & Admin Portal use their own dedicated layouts
+  if (pathname.includes("/learn") || pathname.startsWith("/admin")) {
     return null;
   }
 
