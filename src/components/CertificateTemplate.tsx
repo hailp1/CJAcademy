@@ -34,16 +34,16 @@ export function CertificateTemplate({
     <div
       className={`${
         printable ? "cj-certificate-print-root " : ""
-      }relative overflow-hidden rounded-2xl border-[10px] border-[#0F2942] bg-white p-6 shadow-xl sm:p-9 print:rounded-none print:border-[8px] print:shadow-none`}
+      }relative mx-auto flex w-full max-w-[760px] flex-col justify-between overflow-hidden rounded-2xl border-[10px] border-[#0F2942] bg-white p-5 shadow-xl sm:aspect-[297/210] sm:p-8 print:rounded-none print:border-[8px] print:shadow-none`}
     >
       {/* Inner Gold Academic Frame */}
       <div className="pointer-events-none absolute inset-2.5 rounded-lg border-2 border-amber-400/70" />
-      <div className="pointer-events-none absolute -right-20 -top-20 h-52 w-52 rounded-full bg-[#0056D2]/5" />
-      <div className="pointer-events-none absolute -bottom-20 -left-20 h-52 w-52 rounded-full bg-amber-500/10" />
+      <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-[#0056D2]/5" />
+      <div className="pointer-events-none absolute -bottom-20 -left-20 h-48 w-48 rounded-full bg-amber-500/10" />
 
-      <div className="relative z-10">
+      <div className="relative z-10 flex h-full flex-col justify-between">
         {/* 01. Header: Brand (Left) + Completion Badge & QR (Right) */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
           <div className="flex items-center gap-3">
             <img src="/cj-logo.svg" alt="CJ Foods" className="h-10 w-auto" />
             <div>
@@ -66,42 +66,42 @@ export function CertificateTemplate({
         </div>
 
         {/* 02. Main Content (Hero Focus on Learner & Course) */}
-        <div className="py-8 text-center sm:py-10">
-          <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-slate-400">
+        <div className="flex flex-1 flex-col items-center justify-center py-4 text-center">
+          <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-slate-400">
             Certificate of Completion
           </p>
 
-          <p className="mt-4 text-xs font-medium uppercase tracking-wider text-slate-500">
+          <p className="mt-2.5 text-[11px] font-medium uppercase tracking-wider text-slate-500">
             Trân trọng chứng nhận học viên
           </p>
 
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[#0F2942] sm:text-4xl">
+          <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F2942] sm:text-3xl">
             {learnerName}
           </h1>
 
-          <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-1 text-xs font-semibold text-slate-700">
+          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-0.5 text-[11px] font-semibold text-slate-700">
             <span>Team / Bộ phận:</span>
             <span className="font-bold text-[#0056D2]">{team}</span>
           </div>
 
-          <p className="mt-7 text-xs text-slate-500 sm:text-sm">
+          <p className="mt-4 text-xs text-slate-500">
             Đã hoàn thành xuất sắc chương trình đào tạo nội bộ
           </p>
 
-          <div className="mx-auto mt-2 max-w-2xl">
-            <h2 className="text-lg font-bold leading-snug text-[#0056D2] sm:text-xl">
+          <div className="mx-auto mt-1.5 max-w-xl">
+            <h2 className="text-base font-bold leading-snug text-[#0056D2] sm:text-lg">
               {courseMain}
             </h2>
             {courseSub && (
-              <p className="mt-1 text-xs font-medium text-slate-500 sm:text-sm">
+              <p className="mt-0.5 text-xs font-medium text-slate-500">
                 {courseSub}
               </p>
             )}
           </div>
 
           {typeof score === "number" && (
-            <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-xs font-bold text-emerald-700">
-              <ShieldCheck className="h-4 w-4" />
+            <div className="mt-3.5 inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-[11px] font-bold text-emerald-700">
+              <ShieldCheck className="h-3.5 w-3.5" />
               Kết quả đánh giá: {score}% (ĐẠT CHUẨN)
             </div>
           )}

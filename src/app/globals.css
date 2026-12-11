@@ -13,8 +13,8 @@ body {
 
 @media print {
   @page {
-    size: landscape;
-    margin: 8mm;
+    size: A4 landscape;
+    margin: 10mm;
   }
 
   body * {
@@ -32,9 +32,10 @@ body {
     position: fixed !important;
     inset: 0 !important;
     margin: auto !important;
-    width: 100% !important;
-    max-width: 1020px !important;
-    height: fit-content !important;
+    width: 277mm !important;
+    max-width: 277mm !important;
+    height: 190mm !important;
+    max-height: 190mm !important;
     z-index: 99999 !important;
     background: #ffffff !important;
   }
