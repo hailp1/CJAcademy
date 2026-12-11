@@ -85,71 +85,49 @@ export function CertificateTemplate({
             )}
           </div>
 
-          {/* Footer */}
-          <div className="mt-4 border-t border-slate-200 pt-6 text-xs text-slate-500">
-            <div className="grid grid-cols-1 items-end gap-6 sm:grid-cols-3">
-              {/* Left: Issue Date, Code & Seal */}
-              <div className="flex flex-col items-center gap-2 text-center sm:items-start sm:text-left">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-amber-400 bg-amber-50 text-amber-600">
-                    <Award className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="text-[11px] font-extrabold text-[#0F2942]">
-                      SE - CJ Foods VN
-                    </div>
-                    <div className="text-[10px] text-slate-500">
-                      Sales Excellence &amp; Capability
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-1">
-                  Ngày cấp bằng:{" "}
-                  <strong className="text-slate-900">{issuedDate}</strong>
-                </div>
-                <div className="font-mono text-[11px] text-slate-400">
-                  Mã xác thực: {certCode}
-                </div>
-              </div>
-
+          {/* Footer: 2 Symmetrical E-Signature Columns */}
+          <div className="mt-6 border-t border-slate-200 pt-7">
+            <div className="mx-auto grid max-w-2xl grid-cols-1 gap-8 sm:grid-cols-2">
               {/* Signature 1: Lê Phúc Hải */}
               <div className="flex flex-col items-center text-center">
-                <div className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-1 text-[11px] font-bold tracking-wide text-emerald-700">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  SIGNED
+                <div className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>Signed • {issuedDate}</span>
                 </div>
-                <div className="mt-1.5 font-mono text-[10px] text-slate-400">
-                  Digitally Signed • {issuedDate}
-                </div>
-                <div className="mt-2 w-full max-w-[210px] border-t border-slate-300 pt-1.5 text-sm font-extrabold text-[#0F2942]">
+                <div className="mt-3 w-52 border-t border-slate-300 pt-2 text-sm font-extrabold text-[#0F2942]">
                   Lê Phúc Hải
                 </div>
-                <div className="text-[11px] font-semibold text-slate-500">
-                  Head of Sales Academy
-                </div>
-                <div className="mt-2 w-full max-w-[210px] border-t border-slate-300 pt-1.5 text-sm font-extrabold text-[#0F2942]">
-                  Lê Phúc Hải
-                </div>
-                <div className="text-[11px] font-semibold text-slate-500">
+                <div className="text-[11px] font-medium text-slate-500">
                   Head of Sales Academy
                 </div>
               </div>
 
               {/* Signature 2: Nguyễn Tuấn Đạt */}
               <div className="flex flex-col items-center text-center">
-                <div className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-1 text-[11px] font-bold tracking-wide text-emerald-700">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  SIGNED
+                <div className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>Signed • {issuedDate}</span>
                 </div>
-                <div className="mt-1.5 font-mono text-[10px] text-slate-400">
-                  Digitally Signed • {issuedDate}
-                </div>
-                <div className="mt-2 w-full max-w-[210px] border-t border-slate-300 pt-1.5 text-sm font-extrabold text-[#0F2942]">
+                <div className="mt-3 w-52 border-t border-slate-300 pt-2 text-sm font-extrabold text-[#0F2942]">
                   Nguyễn Tuấn Đạt
                 </div>
-                <div className="text-[11px] font-semibold text-slate-500">
+                <div className="text-[11px] font-medium text-slate-500">
                   Head of Sales Strategy
                 </div>
+              </div>
+            </div>
+
+            {/* Bottom Metadata Bar */}
+            <div className="mt-7 flex flex-col items-center justify-between gap-2 border-t border-slate-100 pt-4 text-[11px] text-slate-500 sm:flex-row">
+              <div>
+                Ngày cấp bằng: <strong className="text-slate-800">{issuedDate}</strong>
+              </div>
+              <div className="inline-flex items-center gap-1.5 font-bold text-[#0F2942]">
+                <Award className="h-3.5 w-3.5 text-amber-600" />
+                SE - CJ Foods VN • Sales Excellence &amp; Capability
+              </div>
+              <div className="font-mono text-[10px] text-slate-400">
+                Mã xác thực: {certCode}
               </div>
             </div>
           </div>
