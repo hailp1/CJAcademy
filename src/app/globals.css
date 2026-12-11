@@ -10,3 +10,32 @@ body {
   color: var(--foreground);
   font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
 }
+
+@media print {
+  @page {
+    size: landscape;
+    margin: 8mm;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .cj-certificate-print-root,
+  .cj-certificate-print-root * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .cj-certificate-print-root {
+    position: fixed !important;
+    inset: 0 !important;
+    margin: auto !important;
+    width: 100% !important;
+    max-width: 1020px !important;
+    height: fit-content !important;
+    z-index: 99999 !important;
+    background: #ffffff !important;
+  }
+}

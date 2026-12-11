@@ -7,6 +7,7 @@ export interface CertificateTemplateProps {
   issuedDate: string;
   certCode?: string;
   score?: number;
+  printable?: boolean;
 }
 
 export function CertificateTemplate({
@@ -16,9 +17,14 @@ export function CertificateTemplate({
   issuedDate,
   certCode = "CJA-AUTO-SAMPLE",
   score,
+  printable = true,
 }: CertificateTemplateProps) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border-[10px] border-[#0F2942] bg-white p-6 shadow-xl sm:p-12 print:rounded-none print:border-[8px] print:shadow-none">
+    <div
+      className={`${
+        printable ? "cj-certificate-print-root " : ""
+      }relative overflow-hidden rounded-2xl border-[10px] border-[#0F2942] bg-white p-6 shadow-xl sm:p-12 print:rounded-none print:border-[8px] print:shadow-none`}
+    >
       {/* Inner Gold Academic Frame */}
       <div className="pointer-events-none absolute inset-2.5 rounded-lg border-2 border-amber-400/70" />
       <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#0056D2]/5" />

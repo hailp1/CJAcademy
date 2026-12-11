@@ -1255,6 +1255,7 @@ export function AdminDashboardClient({
                 issuedDate={tplIssuedDate || new Date().toLocaleDateString("vi-VN")}
                 certCode="CJA-TEMPLATE-PREVIEW"
                 score={100}
+                printable={!previewAttempt}
               />
             </div>
           </div>
