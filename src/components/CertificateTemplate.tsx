@@ -37,9 +37,7 @@ export function CertificateTemplate({
       }relative mx-auto flex w-full max-w-[760px] flex-col justify-between overflow-hidden rounded-2xl border-[10px] border-[#0F2942] bg-white p-5 shadow-xl sm:aspect-[297/210] sm:p-8 print:rounded-none print:border-[8px] print:shadow-none`}
     >
       {/* Inner Gold Academic Frame */}
-      <div className="pointer-events-none absolute inset-2.5 rounded-lg border-2 border-amber-400/70" />
-      <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-[#0056D2]/5" />
-      <div className="pointer-events-none absolute -bottom-20 -left-20 h-48 w-48 rounded-full bg-amber-500/10" />
+      <div className="pointer-events-none absolute inset-2.5 rounded-lg border border-[#C5A453]/70" />
 
       <div className="relative z-10 flex h-full flex-col justify-between">
         {/* 01. Header: Brand (Left) + Completion Badge & QR (Right) */}
@@ -67,7 +65,7 @@ export function CertificateTemplate({
 
         {/* 02. Main Content (Hero Focus on Learner & Course) */}
         <div className="flex flex-1 flex-col items-center justify-center py-4 text-center">
-          <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-slate-400">
+          <p className="font-serif text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-400">
             Certificate of Completion
           </p>
 
@@ -75,7 +73,7 @@ export function CertificateTemplate({
             Trân trọng chứng nhận học viên
           </p>
 
-          <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F2942] sm:text-3xl">
+          <h1 className="mt-1.5 font-serif text-2xl font-bold tracking-tight text-[#0F2942] sm:text-3xl">
             {learnerName}
           </h1>
 
