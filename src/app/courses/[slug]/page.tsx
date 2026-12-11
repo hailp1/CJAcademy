@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { getUserCourseAccess } from "@/lib/enrollments";
+import { EnrollCourseButton } from "@/components/EnrollCourseButton";
 import {
   ArrowLeft,
   Award,
@@ -143,6 +145,16 @@ export default async function CourseOverviewPage({
       ? Math.round((completedCount / allLessonIds.length) * 100)
       : 0;
 
+  const access = user
+    ? await getUserCourseAccess(user.id, user.jobRole, course.id)
+    : { isEnrolled: false, isAssigned: false, canLearn: false, assignment: null };
+
+  const assignmentLabel = access.assignment
+    ? access.assignment.targetType === "ROLE"
+      ? `Chỉ định theo cấp bậc ${access.assignment.targetRole}`
+      : `Admin chỉ định${access.assignment.dueDate ? ` • Hạn ${access.assignment.dueDate}` : ""}`
+    : null;
+
   const { intro, takeawaysHeading, takeaways } = parseCourseDescription(
     course.description
   );
@@ -197,17 +209,16 @@ export default async function CourseOverviewPage({
               </div>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
-                <Link
-                  href={`/courses/${course.slug}/learn`}
-                  className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-[#0056D2] shadow-lg transition hover:bg-blue-50"
-                >
-                  <PlayCircle className="h-5 w-5" />
-                  {progressPct === 100
-                    ? "Xem lại khóa học"
-                    : hasStarted
-                    ? `Học tiếp (${progressPct}%)`
-                    : "Vào học ngay"}
-                </Link>
+                <EnrollCourseButton
+                  courseId={course.id}
+                  courseSlug={course.slug}
+                  isLoggedIn={Boolean(user)}
+                  canLearn={access.canLearn || hasStarted}
+                  isAssigned={access.isAssigned}
+                  assignmentLabel={assignmentLabel}
+                  hasStarted={hasStarted}
+                  progressPct={progressPct}
+                />
 
                 {user && allLessonIds.length > 0 && (
                   <div className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-2.5 text-xs backdrop-blur">

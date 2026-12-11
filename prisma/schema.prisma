@@ -20,6 +20,7 @@ model User {
   progress     LessonProgress[]
   attempts     QuizAttempt[]
   assignments  CourseAssignment[]
+  enrollments  CourseEnrollment[]
   comments     LessonComment[]
 }
 
@@ -36,6 +37,7 @@ model Course {
   chapters     Chapter[]
   quizzes      Quiz[]
   assignments  CourseAssignment[]
+  enrollments  CourseEnrollment[]
 }
 
 model Chapter {
@@ -134,6 +136,18 @@ model CourseAssignment {
   dueDate    String?
   assignedBy String   @default("SE - CJ Foods VN")
   createdAt  DateTime @default(now())
+}
+
+model CourseEnrollment {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId   String
+  course     Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  source     String   @default("SELF") // "SELF" | "ASSIGNED"
+  enrolledAt DateTime @default(now())
+
+  @@unique([userId, courseId])
 }
 
 model LessonComment {

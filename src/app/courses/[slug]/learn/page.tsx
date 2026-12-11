@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { ensureEnrollmentTable } from "@/lib/enrollments";
 import { CoursePlayerClient } from "@/components/CoursePlayerClient";
 
 export const dynamic = "force-dynamic";
@@ -33,10 +34,20 @@ export default async function CourseLearnPage({
 
   if (!course) notFound();
 
+  if (user) {
+    await ensureEnrollmentTable();
+    await prisma.courseEnrollment.upsert({
+      where: { userId_courseId: { userId: user.id, courseId: course.id } },
+      update: {},
+      create: { userId: user.id, courseId: course.id, source: "SELF" },
+    });
+  }
+
   const lessonIds = course.chapters.flatMap((ch) => ch.lessons.map((l) => l.id));
   const progressRows = user
     ? await prisma.lessonProgress.findMany({
         where: { userId: user.id, lessonId: { in: lessonIds } },
+        orderBy: { lastWatchedAt: "desc" },
       })
     : [];
 
@@ -47,6 +58,9 @@ export default async function CourseLearnPage({
       isCompleted: row.isCompleted,
     };
   }
+
+  const latestUnfinishedRow = progressRows.find((r) => !r.isCompleted) || progressRows[0];
+  const resolvedInitialLessonId = initialLessonId || latestUnfinishedRow?.lessonId;
 
   const passedAttempts = user
     ? await prisma.quizAttempt.findMany({
@@ -60,7 +74,7 @@ export default async function CourseLearnPage({
       course={course}
       initialProgressMap={initialProgressMap}
       passedQuizIds={passedAttempts.map((a) => a.quizId)}
-      initialLessonId={initialLessonId}
+      initialLessonId={resolvedInitialLessonId}
     />
   );
 }

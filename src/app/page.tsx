@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { getCachedCatalog } from "@/lib/catalog";
+import { ensureEnrollmentTable } from "@/lib/enrollments";
 import { HeroCarousel } from "@/components/HeroCarousel";
 import {
   Clock,
@@ -48,7 +49,11 @@ export default async function HomePage({
   const q = (params.q || "").trim().toLowerCase();
   const activeCat = params.category || "ALL";
 
-  const [courses, userProgress, userAttempts] = await Promise.all([
+  if (user) {
+    await ensureEnrollmentTable();
+  }
+
+  const [courses, userProgress, userAttempts, userEnrollments, userAssignments] = await Promise.all([
     getCachedCatalog(),
     user
       ? prisma.lessonProgress.findMany({
@@ -68,6 +73,24 @@ export default async function HomePage({
           select: { quizId: true },
         })
       : Promise.resolve([]),
+    user
+      ? prisma.courseEnrollment.findMany({
+          where: { userId: user.id },
+          select: { courseId: true, source: true },
+        })
+      : Promise.resolve([]),
+    user
+      ? prisma.courseAssignment.findMany({
+          where: {
+            OR: [
+              { targetType: "USER", userId: user.id },
+              { targetType: "ROLE", targetRole: user.jobRole },
+              { targetType: "ROLE", targetRole: "ALL" },
+            ],
+          },
+          select: { courseId: true, targetType: true, targetRole: true, isRequired: true },
+        })
+      : Promise.resolve([]),
   ]);
 
   const isFlagship = (c: (typeof courses)[number]) =>
@@ -80,6 +103,10 @@ export default async function HomePage({
     userProgress.filter((p) => p.isCompleted).map((p) => p.lessonId)
   );
   const passedQuizSet = new Set(userAttempts.map((a) => a.quizId));
+  const enrolledCourseSet = new Set(userEnrollments.map((e) => e.courseId));
+  const assignedCourseMap = new Map(
+    userAssignments.map((a) => [a.courseId, a])
+  );
 
   // Build personalized Resume Lesson from user's most recent in-progress lesson
   let resumeLesson: {
@@ -342,6 +369,16 @@ export default async function HomePage({
                     {quizPassed ? (
                       <span className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white shadow-xs">
                         <CheckCircle2 className="h-3 w-3" /> Đã đạt Test
+                      </span>
+                    ) : assignedCourseMap.has(course.id) ? (
+                      <span className="rounded bg-amber-500 px-2.5 py-1 text-[10px] font-bold text-[#0F2942] shadow-xs">
+                        {assignedCourseMap.get(course.id)?.targetType === "ROLE"
+                          ? `Chỉ định (${assignedCourseMap.get(course.id)?.targetRole})`
+                          : "Admin chỉ định"}
+                      </span>
+                    ) : enrolledCourseSet.has(course.id) ? (
+                      <span className="rounded bg-emerald-600/95 px-2.5 py-1 text-[10px] font-bold text-white shadow-xs">
+                        Đã đăng ký
                       </span>
                     ) : flagship ? (
                       <span className="rounded bg-[#0056D2] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs">
