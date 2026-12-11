@@ -1,3 +1,6 @@
-﻿Chuong_Trinh_KM,Kenh,Base_Sales_Trieu,Promo_Sales_Trieu,Incremental_Sales_Trieu,Uplift_Pct,Chi_Phi_Trade_Trieu,Loi_Nhuan_Gop_Pct,ROI_Pct
-Mua 5 Tang 1 Mandu,GT,800,1180,380,47.5,95,32,28.0
-Giam Gia 15% Cuoi Tuan,MT,650,910,260,40.0,110,30,-29.1
+﻿Promo_Code,Program_Name,Brand,Channel,Mechanic,Base_Volume_Mil,Promo_Volume_Mil,Incremental_Vol_Mil,Uplift_Pct,Gross_Margin_Pct,Promo_Cost_Mil,Incremental_Profit_Mil,ROI_Pct,Evaluation_Result
+PRM_Q3_01,Mua 2 Tang 1 Mi Ohya! + Display,Ohya!,GT,Tang hang + POSM,400,620,220,55.0%,35.0%,65.0,77.0,18.5%,DAT - Co lai & tang trial
+PRM_Q3_02,Chiet khau 15% Bibigo Mandu,Bibigo,GT,Chiet khau gia,400,520,120,30.0%,35.0%,78.0,42.0,-46.2%,KHONG DAT - Lo bien loi nhuan
+PRM_Q3_03,Combo Lau Cuoi Tuan (Mandu + Kimchi),Bibigo,MT,Bundle Deal -10%,650,975,325,50.0%,38.0%,95.0,123.5,30.0%,XUAT SAC - Nhan rong toan quoc
+PRM_Q3_04,Giam 20% Cha Gio Cau Tre,Cau Tre,MT,Price-off,300,375,75,25.0%,32.0%,75.0,24.0,-68.0%,KHONG DAT - Forward buying cao
+PRM_Q3_05,Tich luy san luong NPP Thang 10,Multi-brand,GT NPP,Rebate 4% khi dat 110%,2500,3125,625,25.0%,34.0%,125.0,212.5,70.0%,DAT - Giu duoc Sell-out song hanh

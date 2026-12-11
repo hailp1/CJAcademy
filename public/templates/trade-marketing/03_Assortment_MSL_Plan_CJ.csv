@@ -1,5 +1,9 @@
-﻿Ma_SKU,Ten_SKU,Kenh,ND_Phan_Phoi_Pct,Velocity_Thung_Diem_Thang,Dong_Gop_Doanh_So_Pct,Phan_Loai,Quyet_Dinh_MSL
-CJ-MD-01,Mandu Thit 350g,GT & MT,78,6.4,28,Winner,Bat buoc trong MSL
-CJ-KC-02,Kimchi Cai Thao 500g,MT,84,5.8,22,Winner,Bat buoc trong MSL
-CJ-CG-05,Cha Gio Hai San 400g,GT,42,3.9,14,Growth,Day manh do phu
-CJ-GV-09,Xot Uop Dac Biet 180g,GT,18,0.8,2,Loser,Xem xet thay the / gom don
+﻿SKU_Code,SKU_Name,Brand,Channel,Store_Tier,Active_Outlets,Monthly_Volume_Packs,Velocity_Packs_Per_Store,Revenue_Contribution_Pct,MSL_Status,Action_Decision
+CJ_BBG_MD_350,Bibigo Mandu Thit 350g,Bibigo,GT & MT,All Tiers (A/B/C),950,47500,50.0,34.5%,MSL Bat buoc,Winner - Giu vi tri ngang tam mat
+CJ_BBG_KC_500,Bibigo Kimchi Cai Thao 500g,Bibigo,GT & MT,All Tiers (A/B/C),900,36000,40.0,26.2%,MSL Bat buoc,Winner - Uu tien ton kho an toan
+CJ_CT_CG_400,Cha Gio Cau Tre Re Tom Thit 400g,Cau Tre,GT & MT,Tier A & B,700,17500,25.0,18.4%,MSL Tier A/B,Core - Day manh dip le/cuoi tuan
+CJ_OHY_TCC_75,Mi Ohya! Tom Chua Cay 75g,Ohya!,GT & CVS,All Tiers (A/B/C),1100,44000,40.0,9.8%,MSL Hang Kho,Growth - Tang do phu GT
+CJ_BBG_MD_175,Bibigo Mandu Mini 175g,Bibigo,CVS & MT,Tier A & CVS,420,9240,22.0,5.2%,MSL CVS,Niche - Phu hop cua hang tien loi
+CJ_CT_HC_300,Ha Cao Cau Tre 300g,Cau Tre,MT & GT A,380,6840,18.0,3.6%,Optional Tier A,Maintain - Giu tai sieu thi
+CJ_CT_MD_1KG,Ha Cao Mini Goi Lon 1kg,Cau Tre,B2B / MT,Horeca Only,85,595,7.0,1.4%,Delist GT,Loser tai GT - Chi ban kenh B2B/Horeca
+CJ_BBG_SN_500,Bibigo Tokbokki Goi Lon,Bibigo,MT,Hypermarket,110,660,6.0,0.9%,Review / Replace,Can danh gia lai toc do quay vong

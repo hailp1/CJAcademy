@@ -1,4 +1,8 @@
-﻿Nganh_Hang,Kenh_Chien_Luoc,Market_Attractiveness_1_5,Competitive_Strength_1_5,Vi_Tri_GE,Hanh_Dong_Chien_Luoc
-Do Dong Lanh (Mandu),MT & GT,4.6,4.5,Invest to Grow,Tap trung mo rong tu dong & MSL
-Kimchi & Mon An Kem,MT & CVS,4.2,4.4,Invest to Grow,Tang tan suat dung thu & combo
-Gia Vi & Nuoc Xot,GT,3.8,3.2,Maintain / Selective,Giu do phu & toi uu khuyen mai
+﻿Category,Brand,Market_Size_Score_1_5,Market_Growth_Score_1_5,Market_Attractiveness,CJ_Share_Score_1_5,CJ_Distribution_Score_1_5,Competitive_Strength,GE_Matrix_Quadrant,Strategic_Action_CJ
+Mandu / Ha Cao Dong Lanh,Bibigo,4.6,4.4,4.50,4.5,4.3,4.40,Invest to Grow,Dau tu manh tu dong + PG sampling + Display MT/GT
+Kimchi Dong Goi,Bibigo,4.1,4.3,4.20,4.8,4.4,4.60,Invest to Grow,Giu vi the so 1 + Mo rong pack size tien loi 150g/500g
+Cha Gio Truyen Thong,Cau Tre,3.8,3.4,3.60,3.9,3.7,3.80,Maintain / Selective,Tap trung mua vu Tet va chuoi sieu thi lon
+Mi An Lien Cao Cap,Ohya!,4.3,3.7,4.00,2.4,2.8,2.60,Build Selective,Mo rong do phu GT + Chay trial pack + Combo
+Xuc Xich Tiet Trung,Cau Tre / CJ,3.9,3.2,3.55,2.9,3.1,3.00,Maintain / Selective,Tap trung CVS va truong hoc/diem ban tre em
+Gia Vi & Sot Han Quoc,Bibigo,3.2,3.8,3.50,3.1,2.5,2.80,Build Selective,Cross-sell kem Mandu va Kimchi tai MT
+Thit Vien / Vien Tha Lau,Cau Tre,3.5,3.6,3.55,3.4,3.3,3.35,Maintain / Selective,Day manh combo lau mua mua / cuoi tuan

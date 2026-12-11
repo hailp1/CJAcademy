@@ -1,4 +1,8 @@
-﻿Khu_Vuc,Tong_Diem_Ban_Universe,Active_Outlet_AO,Coverage_Pct,Rolling_AO_90D,VPO_Thung,Muc_Tieu_Thang_Sau,Hanh_Dong_RTM
-HCM & Mien Dong,18500,11840,64,13200,3.8,Coverage 70%,Mo moi diem ban theo tuyen MCP
-Ha Noi & Mien Bac,14200,8236,58,9500,3.2,Coverage 65%,Kich hoat lai diem ban ngu quen
-Mien Trung,8600,4816,56,5400,2.9,VPO 3.3,Ban cheo them 2 SKU MSL
+﻿Region,Channel,Universe_Outlets,Active_Outlets_AO,Rolling_AO_90d,Coverage_Pct,Total_Monthly_Sales_Mil,Orders_Count,VPO_Mil_Per_Outlet,Strike_Rate_Pct,Priority_Action
+HCM Noi Thanh,GT,2400,1820,1980,75.8%,5824,2912,3.20,52.0%,Tang VPO bang Cross-sell Bibigo + Ohya!
+HCM Ngoai Thanh,GT,1600,1040,1180,65.0%,2392,1456,2.30,44.0%,Kich hoat lai 140 diem ban ngung mua (Churn)
+Ha Noi Noi Thanh,GT,2100,1365,1520,65.0%,3822,1911,2.80,46.0%,Day manh do phu tu dong khu vuc dong dan cu
+Mien Trung,GT,1500,720,850,48.0%,2088,1080,2.90,39.0%,UU TIEN MO MOI AO (Coverage dang duoi 50%)
+Mekong,GT,1900,1140,1290,60.0%,2394,1596,2.10,43.0%,Tang Drop Size bang combo gia dinh
+Dong Nam Bo,GT,1800,1260,1380,70.0%,2268,1638,1.80,47.0%,VPO thap - Tap trung ban them SKU MSL
+MT Toan Quoc,MT,850,810,835,95.3%,12150,3240,15.00,88.0%,Duy tri OSA 98% & mo rong diem trung bay

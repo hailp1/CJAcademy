@@ -1,5 +1,8 @@
-﻿Hang_Muc_Kiem_Tra,Tieu_Chuan_SE,Trong_So_Pct,Ket_Qua_Thuc_Te,Hanh_Dong_Coach_ABCD
-OSA / OOS SKU MSL,100% SKU MSL co hang tren ke/tu,35,Dat / Khong dat,Dat don bo sung ngay qua DMS
-Planogram & Tu Dong,Dung vi tri mat tien & nhiet do -18C,25,Dat / Khong dat,Sap xep lai cung chu cua hang
-POSM & Bảng Giá,Co bang gia & wobbler sach se,20,Dat / Khong dat,Gan moi POSM con han su dung
-Pricing Compliance,Ban dung gia khuyen nghi,20,Dat / Khong dat,Giai thich loi ich vong quay von
+﻿Store_Code,Store_Name,Region,Channel,MSL_Target_SKUs,MSL_Present_SKUs,OSA_Pct,Planogram_Pass_0_1,POSM_Pass_0_1,Pricing_Pass_0_1,Weighted_Compliance_Pct,Audit_Note
+CH_HCM_001,Tap Hoa Co Ba - Q.Binh Thanh,HCM,GT,8,8,100.0%,1,1,1,100.0%,Dat chuan - Tu dong sach dep
+CH_HCM_002,Sieu Thi Mini Xanh - Q.7,HCM,GT,8,6,75.0%,1,0,1,70.0%,OOS 2 SKU Bibigo + Thieu wobbler gia
+CH_HCM_003,BachHoaXanh Nguyen Van Linh,HCM,MT,10,10,100.0%,1,1,1,100.0%,Dat chuan - Display cuoi ke tot
+CH_HN_001,Tap Hoa Minh Anh - Dong Da,Ha Noi,GT,8,5,62.5%,0,0,1,40.0%,BAO DONG - Mat trung bay & OOS Mandu
+CH_HN_002,WinMart+ Trung Hoa,Ha Noi,CVS,6,6,100.0%,1,1,1,100.0%,Dat chuan
+CH_MK_001,Cua Hang Thuc Pham Ninh Kieu,Mekong,GT,8,7,87.5%,1,1,1,95.0%,Dat chuan - Can châm them Kimchi
+CH_MT_001,Tap Hoa Phuong Trang - Hai Chau,Mien Trung,GT,8,6,75.0%,0,1,1,65.0%,Can SS kem cap xep lai ke tu dong

@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { TradeInteractiveLab } from "@/components/TradeInteractiveLab";
+import { TradeSlideDeck } from "@/components/TradeSlideDeck";
 import {
   CheckCircle2,
   PlayCircle,
@@ -424,44 +425,57 @@ export function CoursePlayerClient({
                   </div>
                 </div>
 
-                {/* Video Player Container (with Anti-Seek protection for unfinished lessons) */}
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 shadow-lg">
-                  <div className="aspect-video">
-                    <video
-                      ref={videoRef}
-                      key={activeLesson.id}
-                      src={activeLesson.videoUrl}
-                      controls
-                      controlsList="nodownload"
-                      className="h-full w-full"
-                      onLoadedMetadata={(e) => {
-                        const savedSec = progressMap[activeLesson.id]?.watchedSec || 0;
-                        const dur = e.currentTarget.duration || activeLesson.durationSec || 0;
-                        if (savedSec > 2 && (dur === 0 || savedSec < dur - 3)) {
-                          e.currentTarget.currentTime = savedSec;
+                {/* Main Learning Stage: Interactive Slide Deck for Trade Marketing without real video, else Video Player */}
+                {course.slug.includes("trade-marketing") &&
+                (!activeLesson.videoUrl ||
+                  activeLesson.videoUrl.includes("commondatastorage.googleapis.com") ||
+                  activeLesson.videoUrl.includes("ForBiggerBlazes")) ? (
+                  <TradeSlideDeck
+                    key={activeLesson.id}
+                    lessonTitle={activeLesson.title}
+                    attachmentCount={activeLesson.attachments.length}
+                    onOpenLab={() => setActiveTab("lab")}
+                    onOpenAttachments={() => setActiveTab("attachments")}
+                  />
+                ) : (
+                  <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 shadow-lg">
+                    <div className="aspect-video">
+                      <video
+                        ref={videoRef}
+                        key={activeLesson.id}
+                        src={activeLesson.videoUrl}
+                        controls
+                        controlsList="nodownload"
+                        className="h-full w-full"
+                        onLoadedMetadata={(e) => {
+                          const savedSec = progressMap[activeLesson.id]?.watchedSec || 0;
+                          const dur = e.currentTarget.duration || activeLesson.durationSec || 0;
+                          if (savedSec > 2 && (dur === 0 || savedSec < dur - 3)) {
+                            e.currentTarget.currentTime = savedSec;
+                          }
+                          lastSavedRef.current = savedSec;
+                        }}
+                        onSeeking={(e) => {
+                          const isDone = progressMap[activeLesson.id]?.isCompleted;
+                          const maxAllowed = Math.max(
+                            lastSavedRef.current,
+                            progressMap[activeLesson.id]?.watchedSec || 0
+                          ) + 3;
+                          if (!isDone && e.currentTarget.currentTime > maxAllowed) {
+                            e.currentTarget.currentTime = Math.max(0, maxAllowed - 3);
+                            setSeekWarning(true);
+                            setTimeout(() => setSeekWarning(false), 3000);
+                          }
+                        }}
+                        onTimeUpdate={(e) => saveProgress(e.currentTarget.currentTime)}
+                        onPause={(e) => saveProgress(e.currentTarget.currentTime, true)}
+                        onEnded={(e) =>
+                          saveProgress(e.currentTarget.duration || activeLesson.durationSec, true)
                         }
-                        lastSavedRef.current = savedSec;
-                      }}
-                      onSeeking={(e) => {
-                        const isDone = progressMap[activeLesson.id]?.isCompleted;
-                        const maxAllowed = Math.max(
-                          lastSavedRef.current,
-                          progressMap[activeLesson.id]?.watchedSec || 0
-                        ) + 3;
-                        if (!isDone && e.currentTarget.currentTime > maxAllowed) {
-                          e.currentTarget.currentTime = Math.max(0, maxAllowed - 3);
-                          setSeekWarning(true);
-                          setTimeout(() => setSeekWarning(false), 3000);
-                        }
-                      }}
-                      onTimeUpdate={(e) => saveProgress(e.currentTarget.currentTime)}
-                      onPause={(e) => saveProgress(e.currentTarget.currentTime, true)}
-                      onEnded={(e) =>
-                        saveProgress(e.currentTarget.duration || activeLesson.durationSec, true)
-                      }
-                    />
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
                 {seekWarning && (
                   <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
                     Chế độ học tuần tự: Vui lòng không tua nhanh qua phần chưa xem.

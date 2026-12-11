@@ -1,3 +1,11 @@
-﻿Vung,NPP,Ton_Dau_Thang,Sell_In_Thung,Sell_Out_Thung,Ton_Cuoi_Thang,So_Ngay_Ton_Kho,Danh_Gia_Rui_Ro
-Mien Nam,NPP An Phu,450,1200,1150,500,13,Can doi tot
-Mien Bac,NPP Hoang Ha,300,1500,820,980,36,Canh bao ton kho cao (Push Sell-out)
+﻿Region,Channel,Distributor_Code,Distributor_Name,Brand,SKU,Sell_In_VND_Mil,Sell_Out_VND_Mil,Ending_Stock_VND_Mil,Avg_Daily_Sell_Out_Mil,Stock_Days,Status_Note
+HCM,GT,NPP_HCM_01,NPP Minh Khang,Bibigo,Bibigo Mandu Thit 350g,850,910,420,30.3,13.8,Khoẻ - Can bo sung don hang
+HCM,GT,NPP_HCM_02,NPP Tan Phu Food,Cau Tre,Cha Gio Re Tom Thit 400g,620,590,380,19.7,19.3,On dinh
+HCM,MT,MT_WIN_HCM,WinMart Mien Nam,Bibigo,Bibigo Kimchi Cai Thao 500g,1250,1310,510,43.7,11.7,Khoẻ - Tang truong +14%
+Ha Noi,GT,NPP_HN_01,NPP Bac Viet,Bibigo,Bibigo Mandu Thit 350g,780,540,690,18.0,38.3,CANH BAO - Ton kho cao (>21 ngay)
+Ha Noi,GT,NPP_HN_02,NPP Song Hong,Ohya!,Mi Ohya! Tom Chua Cay 75g,490,330,410,11.0,37.3,CANH BAO - Cham quay vong
+Ha Noi,MT,MT_AEON_HN,AEON Mien Bac,Cau Tre,Ha Cao Cau Tre 300g,540,560,260,18.7,13.9,On dinh
+Mekong,GT,NPP_MK_01,NPP Can Tho Foods,Bibigo,Bibigo Mandu Hai San 350g,410,395,250,13.2,19.0,On dinh
+Mekong,GT,NPP_MK_02,NPP Tien Giang,Ohya!,Mi Ohya! Bo Ham 75g,320,310,210,10.3,20.3,Theo doi
+Mien Trung,GT,NPP_MT_01,NPP Da Nang Food,Bibigo,Bibigo Kimchi Cai Thao 500g,460,490,195,16.3,11.9,Khoẻ - Nguy co OOS
+Mien Trung,GT,NPP_MT_02,NPP Nha Trang,Cau Tre,Cha Gio Re Tom Thit 400g,380,350,240,11.7,20.6,On dinh
