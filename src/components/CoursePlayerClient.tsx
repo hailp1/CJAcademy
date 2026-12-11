@@ -15,7 +15,21 @@ import {
   GraduationCap,
   PanelLeftClose,
   PanelLeftOpen,
+  MessageSquare,
+  Send,
 } from "lucide-react";
+
+interface CommentItem {
+  id: string;
+  content: string;
+  createdAt: string;
+  user: {
+    id: string;
+    name: string;
+    jobRole: string;
+    role: string;
+  };
+}
 
 interface AttachmentItem {
   id: string;
@@ -72,8 +86,13 @@ export function CoursePlayerClient({
 
   const [activeLessonId, setActiveLessonId] = useState<string>(firstUnfinished?.id || "");
   const [progressMap, setProgressMap] = useState(initialProgressMap);
-  const [activeTab, setActiveTab] = useState<"overview" | "attachments">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "attachments" | "qa">("overview");
   const [seekWarning, setSeekWarning] = useState(false);
+  const [comments, setComments] = useState<CommentItem[]>([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentInput, setCommentInput] = useState("");
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [commentError, setCommentError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [openChapters, setOpenChapters] = useState<Record<string, boolean>>(() => {
     const m: Record<string, boolean> = {};
@@ -98,13 +117,51 @@ export function CoursePlayerClient({
   useEffect(() => {
     if (videoRef.current && activeLesson) {
       const savedSec = progressMap[activeLesson.id]?.watchedSec || 0;
-      if (savedSec > 2 && savedSec < activeLesson.durationSec - 3) {
-        videoRef.current.currentTime = savedSec;
+      if (savedSec > 2 && (activeLesson.durationSec === 0 || savedSec < activeLesson.durationSec - 3)) {
+        if (videoRef.current.readyState >= 1) {
+          videoRef.current.currentTime = savedSec;
+        }
       }
       lastSavedRef.current = savedSec;
     }
+    if (activeLesson) {
+      setCommentsLoading(true);
+      setCommentError("");
+      fetch(`/api/lessons/${activeLesson.id}/comments`)
+        .then((res) => (res.ok ? res.json() : { comments: [] }))
+        .then((data) => {
+          setComments(Array.isArray(data.comments) ? data.comments : []);
+        })
+        .catch(() => setComments([]))
+        .finally(() => setCommentsLoading(false));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeLessonId]);
+
+  async function handleCommentSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeLesson || !commentInput.trim() || commentSubmitting) return;
+    setCommentSubmitting(true);
+    setCommentError("");
+    try {
+      const res = await fetch(`/api/lessons/${activeLesson.id}/comments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: commentInput.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setCommentError(data.error || "Không thể gửi câu hỏi");
+      } else if (data.comment) {
+        setComments((prev) => [data.comment, ...prev]);
+        setCommentInput("");
+      }
+    } catch {
+      setCommentError("Lỗi kết nối khi gửi bình luận");
+    } finally {
+      setCommentSubmitting(false);
+    }
+  }
 
   async function saveProgress(sec: number, force = false) {
     if (!activeLesson) return;
@@ -368,6 +425,14 @@ export function CoursePlayerClient({
                       controls
                       controlsList="nodownload"
                       className="h-full w-full"
+                      onLoadedMetadata={(e) => {
+                        const savedSec = progressMap[activeLesson.id]?.watchedSec || 0;
+                        const dur = e.currentTarget.duration || activeLesson.durationSec || 0;
+                        if (savedSec > 2 && (dur === 0 || savedSec < dur - 3)) {
+                          e.currentTarget.currentTime = savedSec;
+                        }
+                        lastSavedRef.current = savedSec;
+                      }}
                       onSeeking={(e) => {
                         const isDone = progressMap[activeLesson.id]?.isCompleted;
                         const maxAllowed = Math.max(
@@ -421,6 +486,20 @@ export function CoursePlayerClient({
                           {activeLesson.attachments.length}
                         </span>
                       </button>
+                      <button
+                        onClick={() => setActiveTab("qa")}
+                        className={`flex items-center gap-2 border-b-2 pb-2 text-sm font-bold transition ${
+                          activeTab === "qa"
+                            ? "border-[#0056D2] text-[#0056D2]"
+                            : "border-transparent text-slate-500 hover:text-slate-800"
+                        }`}
+                      >
+                        <MessageSquare className="h-4 w-4" />
+                        Hỏi đáp bài học
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
+                          {comments.length}
+                        </span>
+                      </button>
                     </div>
 
                     <button
@@ -450,39 +529,100 @@ export function CoursePlayerClient({
                           Giảng viên: {course.instructor}
                         </p>
                       </div>
-                    ) : activeLesson.attachments.length === 0 ? (
-                      <p className="text-sm text-slate-500">
-                        Bài học này chưa có tài liệu đính kèm.
-                      </p>
-                    ) : (
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        {activeLesson.attachments.map((att) => (
-                          <div
-                            key={att.id}
-                            className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-3.5"
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0056D2]/10 text-[#0056D2]">
-                                <FileText className="h-5 w-5" />
-                              </div>
-                              <div className="min-w-0">
-                                <div className="truncate text-xs font-bold text-slate-900">
-                                  {att.title}
-                                </div>
-                                <div className="text-[11px] text-slate-500">
-                                  {att.fileType} {att.fileSize ? `• ${att.fileSize}` : ""}
-                                </div>
-                              </div>
-                            </div>
-                            <a
-                              href={att.fileUrl}
-                              download
-                              className="ml-2 inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-[#0056D2] hover:bg-slate-100"
+                    ) : activeTab === "attachments" ? (
+                      activeLesson.attachments.length === 0 ? (
+                        <p className="text-sm text-slate-500">
+                          Bài học này chưa có tài liệu đính kèm.
+                        </p>
+                      ) : (
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          {activeLesson.attachments.map((att) => (
+                            <div
+                              key={att.id}
+                              className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-3.5"
                             >
-                              <Download className="h-3.5 w-3.5" /> Tải
-                            </a>
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0056D2]/10 text-[#0056D2]">
+                                  <FileText className="h-5 w-5" />
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="truncate text-xs font-bold text-slate-900">
+                                    {att.title}
+                                  </div>
+                                  <div className="text-[11px] text-slate-500">
+                                    {att.fileType} {att.fileSize ? `• ${att.fileSize}` : ""}
+                                  </div>
+                                </div>
+                              </div>
+                              <a
+                                href={att.fileUrl}
+                                download
+                                className="ml-2 inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-[#0056D2] hover:bg-slate-100"
+                              >
+                                <Download className="h-3.5 w-3.5" /> Tải
+                              </a>
+                            </div>
+                          ))}
+                        </div>
+                      )
+                    ) : (
+                      <div className="space-y-5">
+                        <form onSubmit={handleCommentSubmit} className="space-y-2.5">
+                          <textarea
+                            rows={3}
+                            value={commentInput}
+                            onChange={(e) => setCommentInput(e.target.value)}
+                            placeholder="Đặt câu hỏi hoặc chia sẻ kinh nghiệm thực tế về bài học này..."
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#0056D2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0056D2]/15"
+                          />
+                          {commentError && (
+                            <p className="text-xs font-medium text-rose-600">{commentError}</p>
+                          )}
+                          <div className="flex justify-end">
+                            <button
+                              type="submit"
+                              disabled={commentSubmitting || !commentInput.trim()}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0056D2] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#00419E] disabled:opacity-50"
+                            >
+                              <Send className="h-3.5 w-3.5" />
+                              {commentSubmitting ? "Đang gửi..." : "Gửi câu hỏi"}
+                            </button>
                           </div>
-                        ))}
+                        </form>
+
+                        {commentsLoading ? (
+                          <p className="text-xs text-slate-400">Đang tải thảo luận...</p>
+                        ) : comments.length === 0 ? (
+                          <p className="rounded-xl border border-dashed border-slate-200 py-6 text-center text-xs text-slate-500">
+                            Chưa có câu hỏi nào cho bài học này. Hãy là người đầu tiên đặt câu hỏi!
+                          </p>
+                        ) : (
+                          <div className="space-y-3">
+                            {comments.map((c) => (
+                              <div
+                                key={c.id}
+                                className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs font-bold text-slate-900">
+                                      {c.user.name}
+                                    </span>
+                                    <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-[#0056D2]">
+                                      {c.user.role === "ADMIN" ? "Admin / Giảng viên" : c.user.jobRole}
+                                    </span>
+                                  </div>
+                                  <span className="text-[11px] text-slate-400">
+                                    {new Date(c.createdAt).toLocaleString("vi-VN")}
+                                  </span>
+                                </div>
+                                <p className="mt-1.5 whitespace-pre-wrap text-sm text-slate-700">
+                                  {c.content}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>

@@ -20,6 +20,7 @@ model User {
   progress     LessonProgress[]
   attempts     QuizAttempt[]
   assignments  CourseAssignment[]
+  comments     LessonComment[]
 }
 
 model Course {
@@ -58,6 +59,7 @@ model Lesson {
   orderIndex  Int
   attachments Attachment[]
   progress    LessonProgress[]
+  comments    LessonComment[]
 }
 
 model Attachment {
@@ -132,4 +134,14 @@ model CourseAssignment {
   dueDate    String?
   assignedBy String   @default("SE - CJ Foods VN")
   createdAt  DateTime @default(now())
+}
+
+model LessonComment {
+  id        String   @id @default(cuid())
+  lessonId  String
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String
+  createdAt DateTime @default(now())
 }

@@ -293,7 +293,7 @@ export default async function HomePage({
             return (
               <Link
                 key={course.id}
-                href={`/courses/${course.slug}/learn`}
+                href={`/courses/${course.slug}`}
                 className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition duration-200 hover:-translate-y-1 hover:border-[#0056D2]/40 hover:shadow-lg"
               >
                 {/* Academic Thumbnail Cover */}

@@ -1,8 +1,22 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { Search, BookOpen, BarChart3, LogOut, ChevronDown } from "lucide-react";
+import { Search, BookOpen, BarChart3, LogOut, ChevronDown, Bell, ExternalLink, Clock } from "lucide-react";
+
+interface NotificationItem {
+  id: string;
+  courseId: string;
+  courseSlug: string;
+  courseTitle: string;
+  isRequired: boolean;
+  dueDate: string | null;
+  assignedBy: string;
+  progressPct: number;
+  doneLessons: number;
+  totalLessons: number;
+}
 
 interface NavbarProps {
   user: {
@@ -16,9 +30,42 @@ interface NavbarProps {
 export function Navbar({ user }: NavbarProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const notifRef = useRef<HTMLDivElement>(null);
+
+  const isHidden = pathname.includes("/learn") || pathname.startsWith("/admin");
+
+  useEffect(() => {
+    if (!user || isHidden) return;
+    let cancelled = false;
+    fetch("/api/notifications")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.notifications) {
+          setNotifications(data.notifications);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user, isHidden, pathname]);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    }
+    if (notifOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [notifOpen]);
 
   // Classroom & Admin Portal use their own dedicated layouts
-  if (pathname.includes("/learn") || pathname.startsWith("/admin")) {
+  if (isHidden) {
     return null;
   }
 
@@ -39,19 +86,47 @@ export function Navbar({ user }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-      {/* Coursera-style Top Black Utility Bar */}
+      {/* Top Portal Utility Bar */}
       <div className="bg-[#1F1F1F] text-[12px] text-slate-300">
         <div className="mx-auto flex h-9 max-w-7xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-5">
-            <Link href="/" className="border-b-2 border-white py-2 font-semibold text-white">
-              Học viên CJ Foods
+            <Link
+              href="/"
+              className={`py-2 transition ${
+                pathname === "/" || pathname.startsWith("/courses")
+                  ? "border-b-2 border-white font-semibold text-white"
+                  : "hover:text-white"
+              }`}
+            >
+              Trang chủ LMS
             </Link>
-            <Link href="/?category=Qu%E1%BA%A3n%20l%C3%BD%20%26%20Coaching" className="py-2 hover:text-white">
-              Quản lý &amp; ASM
-            </Link>
+            {user && (
+              <Link
+                href="/my-learning"
+                className={`py-2 transition ${
+                  pathname.startsWith("/my-learning")
+                    ? "border-b-2 border-white font-semibold text-white"
+                    : "hover:text-white"
+                }`}
+              >
+                Lộ trình của tôi
+              </Link>
+            )}
+            <a
+              href="https://bestcj.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden items-center gap-1 py-2 hover:text-white sm:inline-flex"
+            >
+              BestCJ Hub
+              <ExternalLink className="h-3 w-3 opacity-70" />
+            </a>
             {user?.role === "ADMIN" && (
-              <Link href="/admin" className="py-2 font-semibold text-amber-300 hover:text-amber-200">
-                Admin Tracking
+              <Link
+                href="/admin"
+                className="py-2 font-semibold text-amber-300 hover:text-amber-200"
+              >
+                Admin Portal
               </Link>
             )}
           </div>
@@ -140,6 +215,78 @@ export function Navbar({ user }: NavbarProps) {
 
           {user ? (
             <div className="flex items-center gap-2.5 border-l border-slate-200 pl-3">
+              {/* Notification Bell */}
+              <div className="relative" ref={notifRef}>
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen((prev) => !prev)}
+                  aria-label="Thông báo khóa học"
+                  className="relative rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+                >
+                  <Bell className="h-4 w-4" />
+                  {notifications.length > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+                      {notifications.length}
+                    </span>
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div className="absolute right-0 mt-2 w-80 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl z-50">
+                    <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-4 py-2.5">
+                      <span className="text-xs font-bold text-slate-800">
+                        Khóa học được giao ({notifications.length})
+                      </span>
+                      <Link
+                        href="/my-learning"
+                        onClick={() => setNotifOpen(false)}
+                        className="text-[11px] font-semibold text-[#0056D2] hover:underline"
+                      >
+                        Xem lộ trình
+                      </Link>
+                    </div>
+                    <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                      {notifications.length === 0 ? (
+                        <div className="px-4 py-6 text-center text-xs text-slate-500">
+                          Bạn đã hoàn thành tất cả khóa học được giao!
+                        </div>
+                      ) : (
+                        notifications.map((n) => (
+                          <Link
+                            key={n.id}
+                            href={`/courses/${n.courseSlug}`}
+                            onClick={() => setNotifOpen(false)}
+                            className="block px-4 py-3 transition hover:bg-slate-50"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="text-xs font-semibold text-slate-900 line-clamp-2">
+                                {n.courseTitle}
+                              </p>
+                              {n.isRequired && (
+                                <span className="shrink-0 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
+                                  Bắt buộc
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500">
+                              <span>
+                                Tiến độ: {n.doneLessons}/{n.totalLessons} bài ({n.progressPct}%)
+                              </span>
+                              {n.dueDate && (
+                                <span className="inline-flex items-center gap-1 text-amber-700 font-medium">
+                                  <Clock className="h-3 w-3" />
+                                  Hạn: {n.dueDate}
+                                </span>
+                              )}
+                            </div>
+                          </Link>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0F2942] text-xs font-bold text-white">
                 {initials}
               </div>
