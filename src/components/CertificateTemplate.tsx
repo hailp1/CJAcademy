@@ -1,4 +1,5 @@
 import { Award, CheckCircle2, ShieldCheck } from "lucide-react";
+import { CertificateQrCode } from "@/components/CertificateQrCode";
 
 export interface CertificateTemplateProps {
   learnerName: string;
@@ -141,19 +142,23 @@ export function CertificateTemplate({
             </div>
           </div>
 
-          {/* 04. Unified Footer Bar */}
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-4 py-2 text-[11px] text-slate-500">
-            <span>
-              Ngày cấp: <strong className="text-slate-700">{issuedDate}</strong>
-            </span>
-            <span className="text-slate-300">•</span>
-            <span>
-              Đơn vị cấp: <strong className="text-[#0F2942]">SE - CJ Foods VN</strong>
-            </span>
-            <span className="text-slate-300">•</span>
-            <span className="font-mono text-[10px] text-slate-500">
-              Mã xác thực: {certCode}
-            </span>
+          {/* 04. Unified Footer Bar + QR Code */}
+          <div className="mt-5 flex flex-col items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-2.5 sm:flex-row">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-slate-500 sm:justify-start">
+              <span>
+                Ngày cấp: <strong className="text-slate-700">{issuedDate}</strong>
+              </span>
+              <span className="text-slate-300">•</span>
+              <span>
+                Đơn vị cấp: <strong className="text-[#0F2942]">SE - CJ Foods VN</strong>
+              </span>
+              <span className="text-slate-300">•</span>
+              <span className="font-mono text-[10px] text-slate-500">
+                Mã xác thực: {certCode}
+              </span>
+            </div>
+
+            <CertificateQrCode certCode={certCode} />
           </div>
         </div>
       </div>
