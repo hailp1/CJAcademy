@@ -34,7 +34,7 @@ export function HeroCarousel({ user, featuredCourse, tradeCourse }: HeroCarousel
   }, [paused, totalSlides]);
 
   return (
-    <section className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 sm:pt-6">
+    <section className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 sm:pt-6">
       <div
         className="relative"
         onMouseEnter={() => setPaused(true)}
@@ -42,9 +42,19 @@ export function HeroCarousel({ user, featuredCourse, tradeCourse }: HeroCarousel
       >
         {slide === 0 ? (
           <div className="grid gap-5 lg:grid-cols-12">
-            {/* Left Coursera Blue Banner — Smooth Edge-Fade Photo Composition */}
-            <div className="relative flex min-h-[260px] min-w-0 items-center overflow-hidden rounded-2xl bg-[#0056D2] text-white lg:col-span-6">
-              {/* Right bleed photo with smooth blue gradient mask */}
+            {/* Left Coursera Blue Banner — Mobile Top Photo + Desktop Edge-Fade */}
+            <div className="relative flex min-w-0 flex-col justify-center overflow-hidden rounded-2xl bg-[#0056D2] text-white sm:min-h-[260px] lg:col-span-6">
+              {/* Mobile Top Photo */}
+              <div className="relative h-40 w-full sm:hidden">
+                <img
+                  src="/images/cj-team-7.jpg"
+                  alt="Đội ngũ CJ Foods Việt Nam"
+                  className="h-full w-full object-cover object-center"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0056D2] via-[#0056D2]/30 to-transparent" />
+              </div>
+
+              {/* Desktop Right Edge-Fade Photo */}
               <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[52%] sm:block">
                 <img
                   src="/images/cj-team-7.jpg"
@@ -54,23 +64,23 @@ export function HeroCarousel({ user, featuredCourse, tradeCourse }: HeroCarousel
                 <div className="absolute inset-0 bg-gradient-to-r from-[#0056D2] via-[#0056D2]/70 to-transparent" />
               </div>
 
-              <div className="relative z-10 max-w-md p-6 sm:p-9">
-                <h1 className="text-2xl font-extrabold leading-[1.18] tracking-tight sm:text-[32px]">
+              <div className="relative z-10 max-w-md px-5 pb-6 pt-2 sm:p-9">
+                <h1 className="text-xl font-extrabold leading-[1.2] tracking-tight sm:text-[32px]">
                   {user
                     ? `Chào ${user.name}, bứt phá cùng CJ Academy`
                     : "Học thực chiến, nâng chuẩn đội ngũ CJ Foods"}
                 </h1>
-                <p className="mt-3 text-sm leading-relaxed text-blue-100">
+                <p className="mt-2 text-xs leading-relaxed text-blue-100 sm:mt-3 sm:text-sm">
                   {featuredCourse
                     ? featuredCourse.title
                     : "Chương trình đào tạo thực địa GT/MT & Trade Marketing chuẩn hóa."}
                 </p>
 
-                <div className="mt-6 flex flex-wrap items-center gap-3">
+                <div className="mt-4 flex flex-wrap items-center gap-3 sm:mt-6">
                   {featuredCourse && (
                     <Link
                       href={`/courses/${featuredCourse.slug}/learn`}
-                      className="inline-flex items-center gap-2 rounded-md bg-white px-5 py-2.5 text-sm font-bold text-[#0056D2] shadow-xs transition hover:bg-blue-50"
+                      className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2 text-xs font-bold text-[#0056D2] shadow-xs transition hover:bg-blue-50 sm:px-5 sm:py-2.5 sm:text-sm"
                     >
                       {featuredCourse.pct > 0 ? "Tiếp tục học" : "Vào học ngay"}
                       <ArrowRight className="h-4 w-4" />
@@ -80,9 +90,9 @@ export function HeroCarousel({ user, featuredCourse, tradeCourse }: HeroCarousel
               </div>
             </div>
 
-            {/* Right Clean Coursera Enterprise Banner — Smooth Photo Fade */}
-            <div className="relative flex min-h-[260px] min-w-0 items-center overflow-hidden rounded-2xl border border-[#E3E7ED] bg-[#F4F6F9] lg:col-span-6">
-              <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[48%] sm:block">
+            {/* Right Clean Coursera Enterprise Banner — Hidden on small mobile to avoid stacked clutter */}
+            <div className="relative hidden min-h-[260px] min-w-0 items-center overflow-hidden rounded-2xl border border-[#E3E7ED] bg-[#F4F6F9] lg:col-span-6 lg:flex">
+              <div className="pointer-events-none absolute inset-y-0 right-0 w-[48%]">
                 <img
                   src="/images/cj-team-4.jpg"
                   alt="Đào tạo Sales & Trade CJ Foods"
@@ -91,8 +101,8 @@ export function HeroCarousel({ user, featuredCourse, tradeCourse }: HeroCarousel
                 <div className="absolute inset-0 bg-gradient-to-r from-[#F4F6F9] via-[#F4F6F9]/80 to-transparent" />
               </div>
 
-              <div className="relative z-10 max-w-md p-6 sm:p-9">
-                <h2 className="text-2xl font-extrabold leading-[1.2] tracking-tight text-[#1F1F1F] sm:text-[28px]">
+              <div className="relative z-10 max-w-md p-9">
+                <h2 className="text-[28px] font-extrabold leading-[1.2] tracking-tight text-[#1F1F1F]">
                   Chuẩn hóa năng lực toàn hệ thống Sales &amp; Trade
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-[#525D6A]">
@@ -114,7 +124,18 @@ export function HeroCarousel({ user, featuredCourse, tradeCourse }: HeroCarousel
         ) : (
           /* Slide 1: Trade Marketing Excellence + Coaching ABCD */
           <div className="grid gap-5 lg:grid-cols-12">
-            <div className="relative flex min-h-[260px] min-w-0 items-center overflow-hidden rounded-2xl bg-[#0F2942] text-white lg:col-span-6">
+            <div className="relative flex min-w-0 flex-col justify-center overflow-hidden rounded-2xl bg-[#0F2942] text-white sm:min-h-[260px] lg:col-span-6">
+              {/* Mobile Top Photo */}
+              <div className="relative h-40 w-full sm:hidden">
+                <img
+                  src="/images/cj-team-2.jpg"
+                  alt="Trade Marketing Workshop CJ Foods"
+                  className="h-full w-full object-cover object-center"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0F2942] via-[#0F2942]/30 to-transparent" />
+              </div>
+
+              {/* Desktop Right Edge-Fade Photo */}
               <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[52%] sm:block">
                 <img
                   src="/images/cj-team-2.jpg"
@@ -124,20 +145,20 @@ export function HeroCarousel({ user, featuredCourse, tradeCourse }: HeroCarousel
                 <div className="absolute inset-0 bg-gradient-to-r from-[#0F2942] via-[#0F2942]/75 to-transparent" />
               </div>
 
-              <div className="relative z-10 max-w-md p-6 sm:p-9">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+              <div className="relative z-10 max-w-md px-5 pb-6 pt-2 sm:p-9">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-sky-300 sm:text-[11px]">
                   8 buổi thực hành • 24 giờ học
                 </span>
-                <h2 className="mt-2 text-2xl font-extrabold leading-[1.2] tracking-tight sm:text-[28px]">
+                <h2 className="mt-1.5 text-xl font-extrabold leading-[1.2] tracking-tight sm:mt-2 sm:text-[28px]">
                   Data-Driven Trade Marketing Excellence
                 </h2>
-                <p className="mt-2.5 text-sm leading-relaxed text-slate-200">
+                <p className="mt-2 text-xs leading-relaxed text-slate-200 sm:mt-2.5 sm:text-sm">
                   Phân tích dữ liệu DMS/RTM/SNS, tối ưu danh mục MSL, độ phủ phân phối và hiệu quả Trade Promotion.
                 </p>
-                <div className="mt-6">
+                <div className="mt-4 sm:mt-6">
                   <Link
                     href={tradeCourse ? `/courses/${tradeCourse.slug}` : "/?category=Trade%20Marketing%20%26%20Data"}
-                    className="inline-flex items-center gap-2 rounded-md bg-white px-5 py-2.5 text-sm font-bold text-[#0F2942] transition hover:bg-blue-50"
+                    className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2 text-xs font-bold text-[#0F2942] transition hover:bg-blue-50 sm:px-5 sm:py-2.5 sm:text-sm"
                   >
                     Xem đề cương 8 buổi
                     <ArrowRight className="h-4 w-4" />
@@ -146,8 +167,8 @@ export function HeroCarousel({ user, featuredCourse, tradeCourse }: HeroCarousel
               </div>
             </div>
 
-            <div className="relative flex min-h-[260px] min-w-0 items-center overflow-hidden rounded-2xl border border-[#E3E7ED] bg-[#EDF3FC] lg:col-span-6">
-              <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[48%] sm:block">
+            <div className="relative hidden min-h-[260px] min-w-0 items-center overflow-hidden rounded-2xl border border-[#E3E7ED] bg-[#EDF3FC] lg:col-span-6 lg:flex">
+              <div className="pointer-events-none absolute inset-y-0 right-0 w-[48%]">
                 <img
                   src="/images/cj-team-8.jpg"
                   alt="Phát triển năng lực GSBH GT CJ Foods"
@@ -156,11 +177,11 @@ export function HeroCarousel({ user, featuredCourse, tradeCourse }: HeroCarousel
                 <div className="absolute inset-0 bg-gradient-to-r from-[#EDF3FC] via-[#EDF3FC]/80 to-transparent" />
               </div>
 
-              <div className="relative z-10 max-w-md p-6 sm:p-9">
+              <div className="relative z-10 max-w-md p-9">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#0056D2]">
                   Coaching &amp; Thực thi hiện trường
                 </span>
-                <h2 className="mt-2 text-2xl font-extrabold leading-[1.2] tracking-tight text-[#1F1F1F] sm:text-[28px]">
+                <h2 className="mt-2 text-[28px] font-extrabold leading-[1.2] tracking-tight text-[#1F1F1F]">
                   Phát triển Năng lực GSBH &amp; Quản lý Vùng
                 </h2>
                 <p className="mt-2.5 text-sm leading-relaxed text-[#525D6A]">
