@@ -31,8 +31,10 @@ export function Navbar({ user }: NavbarProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [notifOpen, setNotifOpen] = useState(false);
+  const [exploreOpen, setExploreOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const notifRef = useRef<HTMLDivElement>(null);
+  const exploreRef = useRef<HTMLDivElement>(null);
 
   const isHidden = pathname.includes("/learn") || pathname.startsWith("/admin");
 
@@ -57,12 +59,15 @@ export function Navbar({ user }: NavbarProps) {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
         setNotifOpen(false);
       }
+      if (exploreRef.current && !exploreRef.current.contains(e.target as Node)) {
+        setExploreOpen(false);
+      }
     }
-    if (notifOpen) {
+    if (notifOpen || exploreOpen) {
       document.addEventListener("mousedown", handleClickOutside);
     }
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [notifOpen]);
+  }, [notifOpen, exploreOpen]);
 
   // Classroom & Admin Portal use their own dedicated layouts
   if (isHidden) {
@@ -136,8 +141,8 @@ export function Navbar({ user }: NavbarProps) {
       </div>
 
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6">
-        {/* Left: Brand + Search */}
-        <div className="flex min-w-0 flex-1 items-center gap-4 sm:gap-6">
+        {/* Left: Brand + Explore Dropdown + Search */}
+        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-5">
           <Link href="/" className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <img src="/cj-logo.svg" alt="CJ Foods" className="h-7 w-auto sm:h-9" />
             <div className="leading-none">
@@ -149,6 +154,42 @@ export function Navbar({ user }: NavbarProps) {
               </span>
             </div>
           </Link>
+
+          {/* Coursera-style Khám phá Dropdown */}
+          <div className="relative hidden sm:block" ref={exploreRef}>
+            <button
+              type="button"
+              onClick={() => setExploreOpen((prev) => !prev)}
+              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#1F1F1F] transition hover:border-[#0056D2] hover:text-[#0056D2]"
+            >
+              Khám phá
+              <ChevronDown className="h-3.5 w-3.5" />
+            </button>
+
+            {exploreOpen && (
+              <div className="absolute left-0 mt-2 w-72 overflow-hidden rounded-xl border border-slate-200 bg-white p-2 shadow-xl z-50">
+                <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Chuyên đề đào tạo
+                </div>
+                {[
+                  { label: "Tất cả khóa học", cat: "ALL" },
+                  { label: "Kỹ năng Bán hàng (GT/MT)", cat: "Kỹ năng Bán hàng (GT/MT)" },
+                  { label: "Quản lý & Coaching ABCD", cat: "Quản lý & Coaching" },
+                  { label: "Trade Marketing & Data", cat: "Trade Marketing & Data" },
+                  { label: "Chuyển đổi số & AI", cat: "Chuyển đổi số & AI" },
+                ].map((item) => (
+                  <Link
+                    key={item.cat}
+                    href={`/?category=${encodeURIComponent(item.cat)}`}
+                    onClick={() => setExploreOpen(false)}
+                    className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-[#F0F6FF] hover:text-[#0056D2]"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
 
           <form
             action="/"
