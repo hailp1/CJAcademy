@@ -6,10 +6,13 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClientType | undefined;
 };
 
-async function getCloudflareD1(): Promise<unknown | null> {
+// Reuse WasmPrismaClient per D1 binding instance to avoid re-initializing WASM on every query
+const d1ClientCache = new WeakMap<object, PrismaClientType>();
+
+async function getCloudflareD1(): Promise<object | null> {
   try {
     const mod = await import("cloudflare:workers");
-    return (mod.env as { DB?: unknown })?.DB ?? null;
+    return ((mod.env as { DB?: object })?.DB) ?? null;
   } catch {
     return null;
   }
@@ -18,9 +21,13 @@ async function getCloudflareD1(): Promise<unknown | null> {
 export async function getDb(): Promise<PrismaClientType> {
   const d1 = await getCloudflareD1();
   if (d1) {
+    const cached = d1ClientCache.get(d1);
+    if (cached) return cached;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const adapter = new PrismaD1(d1 as any);
-    return new WasmPrismaClient({ adapter }) as unknown as PrismaClientType;
+    const client = new WasmPrismaClient({ adapter }) as unknown as PrismaClientType;
+    d1ClientCache.set(d1, client);
+    return client;
   }
   if (!globalForPrisma.prisma) {
     const { PrismaClient } = await import("@prisma/client");

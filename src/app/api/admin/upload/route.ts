@@ -67,9 +67,10 @@ export async function POST(req: Request) {
 
     const sizeKB = Math.round(buffer.byteLength / 1024);
     const sizeLabel = sizeKB >= 1024 ? `${(sizeKB / 1024).toFixed(1)} MB` : `${sizeKB} KB`;
+    const publicBase = r2 ? "https://pub-9ce7b7da66e346ac93f7603568347915.r2.dev" : "/api/media";
 
     return NextResponse.json({
-      url: `/api/media/${relKey}`,
+      url: `${publicBase}/${relKey}`,
       fileName: file.name,
       sizeLabel,
     });
