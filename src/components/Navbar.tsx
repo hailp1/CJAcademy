@@ -159,15 +159,15 @@ export function Navbar({ user }: NavbarProps) {
             </div>
           </Link>
 
-          {/* Coursera-style Khám phá Dropdown */}
+          {/* Coursera-style borderless Khám phá trigger */}
           <div className="relative hidden sm:block" ref={exploreRef}>
             <button
               type="button"
               onClick={() => setExploreOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#1F1F1F] transition hover:border-[#0056D2] hover:text-[#0056D2]"
+              className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-sm font-semibold text-[#1F1F1F] transition hover:bg-[#F0F6FF] hover:text-[#0056D2]"
             >
               Khám phá
-              <ChevronDown className="h-3.5 w-3.5" />
+              <ChevronDown className="h-4 w-4 text-slate-500" />
             </button>
 
             {exploreOpen && (
@@ -216,43 +216,30 @@ export function Navbar({ user }: NavbarProps) {
           </form>
         </div>
 
-        {/* Right: Nav Links & Profile */}
-        <div className="flex items-center gap-2 sm:gap-4">
-          <nav className="hidden items-center gap-1 lg:flex">
+        {/* Right: Clean Coursera Action Strip */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {user && (
             <Link
-              href="/"
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition ${
-                pathname === "/"
-                  ? "text-[#0056D2] bg-[#F0F6FF]"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              href="/my-learning"
+              className={`hidden rounded-md px-3 py-1.5 text-sm font-semibold transition lg:inline-flex ${
+                pathname.startsWith("/my-learning")
+                  ? "text-[#0056D2]"
+                  : "text-[#1F1F1F] hover:text-[#0056D2]"
               }`}
             >
-              <BookOpen className="h-4 w-4" />
-              Danh mục khóa học
+              Lộ trình học tập
             </Link>
-            {user && (
-              <Link
-                href="/my-learning"
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition ${
-                  pathname.startsWith("/my-learning")
-                    ? "text-[#0056D2] bg-[#F0F6FF]"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                }`}
-              >
-                Lộ trình &amp; Báo cáo
-              </Link>
-            )}
-          </nav>
+          )}
 
           {user ? (
-            <div className="flex items-center gap-2.5 border-l border-slate-200 pl-3">
+            <div className="flex items-center gap-2 pl-1">
               {/* Notification Bell */}
               <div className="relative" ref={notifRef}>
                 <button
                   type="button"
                   onClick={() => setNotifOpen((prev) => !prev)}
                   aria-label="Thông báo khóa học"
-                  className="relative rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+                  className="relative rounded-full p-2 text-slate-600 transition hover:bg-slate-100 hover:text-[#0056D2]"
                 >
                   <Bell className="h-4 w-4" />
                   {(notifications.length > 0 || pendingApprovalsCount > 0) && (
