@@ -521,11 +521,34 @@ export function CoursePlayerClient({
 
                   <div className="pt-4">
                     {activeTab === "overview" ? (
-                      <div className="space-y-2">
-                        <p className="text-sm leading-relaxed text-slate-700">
-                          {activeLesson.description || "Chưa có mô tả chi tiết cho bài giảng này."}
-                        </p>
-                        <p className="text-xs text-slate-400">
+                      <div className="space-y-3">
+                        {activeLesson.description ? (
+                          <div className="space-y-2 text-sm leading-relaxed text-slate-700">
+                            {activeLesson.description
+                              .split(/\r?\n/)
+                              .map((line) => line.trim())
+                              .filter(Boolean)
+                              .map((line, idx) => {
+                                const isBullet = /^[•\-*]/.test(line);
+                                const clean = line.replace(/^[•\-*]\s*/, "");
+                                return isBullet ? (
+                                  <div key={idx} className="flex items-start gap-2.5 pl-1">
+                                    <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[#0056D2]" />
+                                    <span>{clean}</span>
+                                  </div>
+                                ) : (
+                                  <p key={idx} className="font-semibold text-slate-900">
+                                    {line}
+                                  </p>
+                                );
+                              })}
+                          </div>
+                        ) : (
+                          <p className="text-sm leading-relaxed text-slate-500">
+                            Chưa có mô tả chi tiết cho bài giảng này.
+                          </p>
+                        )}
+                        <p className="border-t border-slate-100 pt-2 text-xs text-slate-400">
                           Giảng viên: {course.instructor}
                         </p>
                       </div>

@@ -27,6 +27,47 @@ function formatDuration(totalSec: number) {
   return mins > 0 ? `${mins} phút${secs > 0 ? ` ${secs} giây` : ""}` : `${secs} giây`;
 }
 
+function parseCourseDescription(raw: string): {
+  intro: string;
+  takeawaysHeading: string | null;
+  takeaways: Array<{ title: string; detail: string }>;
+} {
+  const lines = raw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const introLines: string[] = [];
+  let takeawaysHeading: string | null = null;
+  const takeaways: Array<{ title: string; detail: string }> = [];
+
+  for (const line of lines) {
+    const numMatch = line.match(/^\d+\.\s*(.+)$/);
+    if (numMatch) {
+      const body = numMatch[1].trim();
+      const colonIdx = body.indexOf(":");
+      if (colonIdx > 0 && colonIdx < 60) {
+        takeaways.push({
+          title: body.slice(0, colonIdx).trim(),
+          detail: body.slice(colonIdx + 1).trim(),
+        });
+      } else {
+        takeaways.push({ title: body, detail: "" });
+      }
+    } else if (/^8\s*GIÁ TRỊ|^NHỮNG GIÁ TRỊ|^ĐIỀU CẦM VỀ/i.test(line)) {
+      takeawaysHeading = line.replace(/:$/, "");
+    } else if (takeaways.length === 0 && !takeawaysHeading) {
+      introLines.push(line);
+    }
+  }
+
+  return {
+    intro: introLines.join(" ") || raw,
+    takeawaysHeading,
+    takeaways,
+  };
+}
+
 export default async function CourseOverviewPage({
   params,
 }: {
@@ -102,6 +143,10 @@ export default async function CourseOverviewPage({
       ? Math.round((completedCount / allLessonIds.length) * 100)
       : 0;
 
+  const { intro, takeawaysHeading, takeaways } = parseCourseDescription(
+    course.description
+  );
+
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
       {/* Hero Banner */}
@@ -127,7 +172,7 @@ export default async function CourseOverviewPage({
               </h1>
 
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-blue-100 sm:text-base">
-                {course.description}
+                {intro}
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-5 text-xs font-medium text-blue-100 sm:text-sm">
@@ -221,8 +266,33 @@ export default async function CourseOverviewPage({
         </div>
       </section>
 
-      {/* Syllabus Section */}
+      {/* Main Content */}
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+        {/* Coursera "What you'll learn" Key Takeaways Box */}
+        {takeaways.length > 0 && (
+          <section className="mb-10 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-7">
+            <h2 className="text-lg font-bold text-slate-900 sm:text-xl">
+              {takeawaysHeading || "Giá trị cốt lõi bạn sẽ đạt được"}
+            </h2>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              {takeaways.map((item, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/60 p-3.5"
+                >
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#0056D2]" />
+                  <div className="text-xs leading-relaxed text-slate-600 sm:text-[13px]">
+                    <span className="font-bold text-slate-900">{item.title}</span>
+                    {item.detail && (
+                      <p className="mt-0.5 text-slate-600">{item.detail}</p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-xl font-bold text-slate-900">
@@ -274,9 +344,26 @@ export default async function CourseOverviewPage({
                             {chIdx + 1}.{lIdx + 1} {lesson.title}
                           </div>
                           {lesson.description && (
-                            <p className="mt-0.5 text-xs text-slate-500 line-clamp-1">
-                              {lesson.description}
-                            </p>
+                            <div className="mt-1.5 space-y-1 text-xs leading-relaxed text-slate-600">
+                              {lesson.description
+                                .split(/\r?\n/)
+                                .map((line) => line.trim())
+                                .filter(Boolean)
+                                .map((line, lineIdx) => {
+                                  const isBullet = /^[•\-*]/.test(line);
+                                  const clean = line.replace(/^[•\-*]\s*/, "");
+                                  return isBullet ? (
+                                    <div key={lineIdx} className="flex items-start gap-2 pl-1">
+                                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0056D2]/70" />
+                                      <span>{clean}</span>
+                                    </div>
+                                  ) : (
+                                    <p key={lineIdx} className="font-semibold text-slate-700">
+                                      {line}
+                                    </p>
+                                  );
+                                })}
+                            </div>
                           )}
                         </div>
                       </div>
