@@ -5,10 +5,12 @@ import {
   AlertTriangle,
   Award,
   BookOpen,
+  Briefcase,
   Calculator,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Compass,
   Download,
   Layers,
   Target,
@@ -23,6 +25,8 @@ export interface SlideData {
   bullets?: string[];
   formulaBox?: { label: string; formula: string; benchmark: string };
   table?: { headers: string[]; rows: string[][] };
+  dilemma?: { scenario: string; wrongMove: string; rightMove: string };
+  roleActions?: Array<{ role: string; action: string }>;
   callout?: { type: "tip" | "warning"; title: string; text: string };
 }
 
@@ -45,221 +49,286 @@ function detectSessionNumber(title: string): number {
 const TRADE_SLIDE_DECKS: Record<number, SessionDeck> = {
   1: {
     sessionNumber: 1,
-    sessionTitle: "Trade Value Chain & Commercial Data Architecture",
-    durationLabel: "3 giờ • Chuẩn McKinsey RGM & Ehrenberg-Bass",
+    sessionTitle: "Trade Value Chain & Cold-Chain Data Architecture",
+    durationLabel: "3 giờ • 6 Slide Thực chiến Ngành Thực phẩm VN",
     slides: [
       {
-        tag: "Slide 1/5 • Nền tảng Khoa học FMCG",
-        frameworkRef: "Ehrenberg-Bass Institute • Forrester Bullwhip Effect",
-        title: "Physical Availability & Hiệu ứng Roi da (Bullwhip Effect)",
+        tag: "Slide 1/6 • Thực tế Ngành Thực phẩm VN",
+        frameworkRef: "Vietnam FMCG Cold-Chain & General Trade Reality",
+        title: "Đặc thù Chuỗi Giá Trị Hàng Lạnh/Mát & Hàng Khô tại Việt Nam",
         subtitle:
-          "Theo Byron Sharp (How Brands Grow), tăng trưởng bền vững của thương hiệu FMCG đến từ độ thâm nhập thị trường (Penetration) thông qua Mental & Physical Availability — không phải chỉ ép tồn kho ngắn hạn.",
+          "Tại Việt Nam, kênh GT vẫn chiếm 60–70% tổng dung lượng bán lẻ thực phẩm, nhưng hạ tầng bảo quản lạnh tại NPP tuyến tỉnh là nút thắt lớn nhất quyết định tăng trưởng.",
         bullets: [
-          "Physical Availability gồm 3 trụ: Presence (có mặt đúng điểm bán), Prominence (dễ nhận diện trong 3–7 giây) và Relevance (đúng quy cách/sứ mệnh mua).",
-          "Bullwhip Effect (Forrester): Sai lệch nhỏ ở nhu cầu Shopper (Sell-out) bị khuếch đại thành biến động tồn kho cực lớn ở NPP và Nhà máy khi Sales chỉ chạy theo chỉ tiêu Sell-in.",
-          "Dòng chảy dữ liệu đa tầng CJ Foods: Ex-factory ERP (Sell-in) → DMS/eSales (Distributor Stock & GT Sell-out) → Retailer ePOS (MT) → RTM / SNS Analytics.",
+          "Khác với hàng khô (Mì Ohya! để nhiệt độ thường 9–12 tháng), nhóm Bibigo Mandu & Chả giò Cầu Tre đòi hỏi chuỗi lạnh -18°C xuyên suốt từ Nhà máy → Xe tải lạnh → Kho NPP → Tủ đông điểm bán.",
+          "Chỉ cần 1 lần rã đông rồi cấp đông lại ở kho NPP khi cúp điện mùa nắng nóng, vỏ bánh Mandu bị nứt/dính cục — mất khách hàng vĩnh viễn dù hạn sử dụng (HSD) trên bao bì vẫn còn.",
+          "Do đó, dữ liệu Sell-in / Sell-out không chỉ là bài toán doanh số, mà là bài toán kiểm soát tuổi tồn kho (Shelf-life Remaining ≥ 65% khi xuất NPP).",
         ],
-        callout: {
-          type: "tip",
-          title: "Insight quản trị P&L",
-          text: "Sell-in tạo doanh thu kế toán tạm thời, nhưng Sell-out mới phản ánh sức khỏe thực sự của thương hiệu và khả năng quay vòng vốn lưu động (Working Capital) của NPP.",
-        },
       },
       {
-        tag: "Slide 2/5 • Mô hình Định lượng",
-        frameworkRef: "McKinsey 4-Tier Analytics • Freshness & Working Capital",
-        title: "Kiểm soát Pipeline Inventory & Ngưỡng Freshness ngành hàng lạnh",
-        subtitle:
-          "Với danh mục hàng mát/đông lạnh (Bibigo Mandu, Kimchi, Cầu Tre), tồn kho vượt chuẩn không chỉ chôn vốn mà còn phá hủy chất lượng sản phẩm tại điểm bán.",
+        tag: "Slide 2/6 • Mô hình Khoa học & Công thức",
+        frameworkRef: "Ehrenberg-Bass • Forrester Bullwhip Effect",
+        title: "Đo lường Pipeline Distortion & Bullwhip Effect trên DMS",
+        subtitle: "Phát hiện sớm hiện tượng 'đẩy hàng ảo' trước khi NPP tắc dòng tiền và ngưng nhập hàng.",
         formulaBox: {
-          label: "Stock Days & Pipeline Distortion Index",
-          formula: "Stock Days = (Ending Stock / Avg Daily Sell-out)  |  Distortion = (Sell-in − Sell-out) / Sell-out",
-          benchmark: "Chuẩn ngành lạnh/mát: 14–21 ngày (Remaining Shelf-life ≥ 65%) • Hàng khô: 20–28 ngày • Distortion > +15% liên tiếp 2 tháng = Cảnh báo tồn ảo",
+          label: "Stock Days & Pipeline Distortion",
+          formula: "Stock Days = (Ending Stock / Avg Daily Sell-out)  |  Distortion % = (Sell-in − Sell-out) / Sell-out",
+          benchmark: "Hàng lạnh/mát: 14–21 ngày (tối đa 25 ngày dịp cận Tết) • Hàng khô: 20–28 ngày • Distortion > +15% liên tiếp 2 tháng = Báo động đỏ",
         },
         bullets: [
-          "Descriptive & Diagnostic: Kết hợp ERP + DMS để tách doanh số tăng do nhu cầu thật vs tăng do đẩy hàng cuối tháng (Month-end Loading).",
-          "Predictive & Prescriptive: Dự báo xác suất OOS (Out-of-Stock) theo tốc độ quay vòng tuần (ROS) để tự động đề xuất điều chuyển hàng giữa các NPP.",
+          "Physical Availability (Byron Sharp): Doanh số bền vững chỉ tăng khi hàng nằm trên kệ/tủ đông điểm bán (Sell-out), không phải nằm trong kho NPP (Sell-in).",
+          "Độ trễ dữ liệu (Pipeline Lag): Kênh MT (WinMart, Bách Hóa Xanh) cập nhật ePOS theo ngày nhưng giao hàng qua DC tổng có độ trễ 5–7 ngày so với tồn kho thực tại cửa hàng.",
         ],
       },
       {
-        tag: "Slide 3/5 • Case Study Phân tích Đa chiều",
-        frameworkRef: "CJ Foods VN • Chẩn đoán DMS Quý 3",
-        title: "Phát hiện Bullwhip Effect & Tồn kho ẩn qua ma trận vùng",
-        subtitle: "So sánh Sell-in, Sell-out, Stock Days và tỷ lệ hàng cận date (< 50% HSD) trên 3 khu vực.",
-        table: {
-          headers: ["Khu vực", "Sell-in / Sell-out", "Distortion", "Stock Days", "Tỷ lệ <50% HSD", "Chẩn đoán & Quyết định"],
-          rows: [
-            ["HCM & ĐNB", "18.5 / 19.2 tỷ", "-3.6%", "15.0 ngày", "1.8%", "Cầu thật khỏe — Ưu tiên cấp hàng tránh OOS"],
-            ["Hà Nội & MB", "14.2 / 11.0 tỷ", "+29.1%", "38.3 ngày", "11.4%", "Bullwhip nặng — Ngưng ép Sell-in, kích Pull Sell-out"],
-            ["Mekong", "8.4 / 8.1 tỷ", "+3.7%", "18.2 ngày", "3.1%", "Cân bằng — Duy trì nhịp giao chuẩn"],
-          ],
-        },
+        tag: "Slide 3/6 • Insight Ngầm Thị Trường VN",
+        frameworkRef: "Field Reality • Quarter-End Push & Wholesale Leakage",
+        title: "3 cơ chế ngầm làm méo mó số liệu Sell-in / Sell-out ngoài thị trường",
+        subtitle: "Những điều không bao giờ hiện trên bảng Excel nếu bạn không hiểu cách vận hành thực tế của Sales và NPP.",
+        bullets: [
+          "1. Quarter-end Push & Hàng gửi (Consignment): Tuần cuối quý, để đạt KPI thưởng, Sales thường thương lượng NPP nhập trước đơn lớn với thỏa thuận miệng 'tháng sau bán chậm sẽ đổi/trả' → Sell-in vọt lên rồi tháng sau rơi tự do.",
+          "2. Tràn hàng Đại lý cấp 1 (Cross-channel Leakage): Đại lý bán buôn ôm hàng giá chiết khấu cao ở khu vực có promo rồi bán phá giá sang tỉnh lân cận, làm số Sell-out trên DMS của tỉnh nhận hàng bị 'mù'.",
+          "3. Đầu cơ trước đợt tăng giá (Forward Buying): Khi có tin tăng giá nguyên liệu/bao bì, NPP ôm hàng đủ bán 45–60 ngày → gây khan hàng giả tạo ở nhà máy.",
+        ],
         callout: {
           type: "warning",
-          title: "Hệ quả tài chính nếu không xử lý",
-          text: "Tại Miền Bắc, 11.4% tồn kho dưới 50% HSD tương đương ~1.57 tỷ có nguy cơ phải hủy hoặc chiết khấu thanh lý sâu, làm âm biên lợi nhuận vùng.",
+          title: "Dấu hiệu nhận biết ngay trên DMS",
+          text: "Nếu tỷ trọng Sell-in 5 ngày cuối tháng chiếm > 40% tổng tháng của NPP nhưng Sell-out 10 ngày đầu tháng sau không tăng tương ứng → 100% là Push ảo.",
         },
       },
       {
-        tag: "Slide 4/5 • Chuẩn hóa Dữ liệu Thương mại",
-        frameworkRef: "Data Governance & Harmonization",
-        title: "4 bẫy sai lệch dữ liệu phổ biến khi tổng hợp báo cáo FMCG",
-        subtitle: "Kiểm soát chất lượng dữ liệu (Data Hygiene) trước khi đưa vào mô hình ra quyết định.",
-        bullets: [
-          "Bẫy 1 — Lệch đơn vị quy đổi (UOM Mismatch): Trộn lẫn Case (thùng), Pack (gói) và Kg giữa kênh MT (tính theo Pack/POS) và GT (tính theo Case/DMS).",
-          "Bẫy 2 — Gross vs Net Revenue: Không khấu trừ hàng trả về (Returns), hàng hỏng (Damages) và chiết khấu thương mại trên hóa đơn (Off-invoice).",
-          "Bẫy 3 — Time-lag Bias: Đối chiếu Sell-in tháng T (xuất cuối tháng) với Sell-out tháng T thay vì xét độ trễ 7–14 ngày.",
-          "Bẫy 4 — Survivorship Bias: Chỉ đo doanh số trên các điểm bán đang hoạt động mà bỏ qua nhóm điểm bán đã ngưng nhập (Churn Outlets).",
-        ],
+        tag: "Slide 4/6 • Case Study Số Liệu CJ Foods VN",
+        frameworkRef: "DMS Diagnostic Matrix • Quý 3",
+        title: "Bóc tách Sức khỏe Tồn kho & Rủi ro Cận Date tại 3 Vùng",
+        subtitle: "Kết hợp Stock Days với tỷ lệ hàng dưới 50% HSD để ra quyết định điều phối.",
+        table: {
+          headers: ["Khu vực", "Sell-in / Sell-out", "Distortion", "Stock Days", "Tỷ lệ <50% HSD", "Quyết định Vận hành"],
+          rows: [
+            ["HCM & ĐNB", "18.5 / 19.2 tỷ", "-3.6%", "15.0 ngày", "1.8%", "Cầu thật khỏe — Ưu tiên slot xe lạnh bổ sung"],
+            ["Hà Nội & MB", "14.2 / 11.0 tỷ", "+29.1%", "38.3 ngày", "11.4%", "Khóa Sell-in thêm, dồn ngân sách kích Pull tại điểm bán"],
+            ["Mekong", "8.4 / 8.1 tỷ", "+3.7%", "18.2 ngày", "3.1%", "Cân bằng — Chỉ đẩy mạnh nhóm hàng Tết từ tuần 3"],
+          ],
+        },
       },
       {
-        tag: "Slide 5/5 • Tổng kết & Thực hành",
-        frameworkRef: "Data → KPI → Insight → Action",
-        title: "Chuẩn hóa đầu ra: Sell-in / Sell-out Performance Diagnostic",
-        subtitle: "Chuyển từ đọc số thụ động sang điều phối tồn kho chủ động.",
-        bullets: [
-          "1. Tải bộ dữ liệu chuẩn 01_SellIn_SellOut_Report_CJ.csv để phân tích Stock Days & Distortion theo từng NPP.",
-          "2. Thực hành tính nhanh các chỉ số tồn kho và độ lệch trên tab 'Thực hành Lab'.",
+        tag: "Slide 5/6 • Tình huống Phản biện Thực chiến",
+        frameworkRef: "Decision Dilemma",
+        title: "Tình huống: NPP Miền Bắc tồn 38 ngày nhưng xin nhập thêm đơn lớn",
+        subtitle: "Xử lý xung đột mục tiêu ngắn hạn giữa Sales và Trade/Supply Chain.",
+        dilemma: {
+          scenario:
+            "Ngày 26 cuối tháng, ASM Miền Bắc báo chỉ tiêu Sell-in vùng còn thiếu 1.2 tỷ. NPP Bắc Việt đang tồn 38 ngày (trong đó 11% cận date) đề nghị nhập thêm 1.2 tỷ Bibigo Mandu nếu được chiết khấu thêm 5%.",
+          wrongMove:
+            "Duyệt chiết khấu 5% để chốt đủ KPI Sell-in tháng. Hệ quả: Tháng sau NPP ngừng nhập 6 tuần, 1.5 tỷ hàng cận date phải hủy hoặc bán thanh lý phá giá thị trường.",
+          rightMove:
+            "Từ chối chiết khấu Sell-in. Chuyển 5% ngân sách đó thành gói Pull Sell-out (tặng kèm tương ớt/nước chấm hoặc hỗ trợ PG cuối tuần ở Top 50 cửa hàng quanh NPP Bắc Việt) để xả nhanh tồn kho về < 20 ngày.",
+        },
+      },
+      {
+        tag: "Slide 6/6 • Playbook Hành động theo Vai trò",
+        frameworkRef: "Action Checklist",
+        title: "Ngày mai đi làm bạn cần kiểm tra gì trên DMS / RTM?",
+        subtitle: "Phân công rõ trách nhiệm giữa Trade Marketing, ASM và SS.",
+        roleActions: [
+          {
+            role: "Trade Marketing",
+            action: "Thiết lập cảnh báo tự động mỗi thứ Hai cho tất cả NPP có Stock Days > 25 ngày hoặc Distortion > +15%.",
+          },
+          {
+            role: "ASM / RSM",
+            action: "Cấm giao đơn mới cho NPP đang có lô hàng < 50% HSD trước khi có kế hoạch xả kho tại điểm bán (Sell-through plan).",
+          },
+          {
+            role: "SS / NVBH",
+            action: "Kiểm tra trực tiếp nhiệt độ kho lạnh NPP và nguyên tắc FEFO (First Expired, First Out) khi đi tuyến cùng xe giao hàng.",
+          },
         ],
       },
     ],
   },
   2: {
     sessionNumber: 2,
-    sessionTitle: "Strategic Category Management (ECR 8-Step & SDT)",
-    durationLabel: "3 giờ • Chuẩn ECR Global & NielsenIQ",
+    sessionTitle: "Strategic Category Management (ECR 8-Step & Retailer P&L)",
+    durationLabel: "3 giờ • 6 Slide Thực chiến Ngành Thực phẩm VN",
     slides: [
       {
-        tag: "Slide 1/5 • Nền tảng Khoa học FMCG",
-        frameworkRef: "ECR 8-Step Category Management (Brian Harris)",
-        title: "Quy trình Quản trị Ngành hàng 8 bước chuẩn ECR Quốc tế",
+        tag: "Slide 1/6 • Thực tế Ngành Thực phẩm VN",
+        frameworkRef: "ECR 8-Step • Modern Trade vs General Trade Reality",
+        title: "Bản chất Cuộc chiến Kệ Lạnh: Khi Siêu thị & Tạp hóa nghĩ khác hoàn toàn",
         subtitle:
-          "Nhà bán lẻ và nhà sản xuất hàng đầu (P&G, Unilever, CJ) quản trị ngành hàng như một đơn vị kinh doanh chiến lược (SBU) thay vì bán từng SKU rời rạc.",
+          "Tại Việt Nam, ngành hàng Thực phẩm đông lạnh (Frozen) có chi phí vận hành cao nhất cho nhà bán lẻ (tiền điện tủ đông 24/7, tỷ lệ hao hụt/hủy hàng cao). Muốn thắng, phải giải bài toán lợi nhuận cho nhà bán lẻ.",
         bullets: [
-          "Pha Hoạch định (Bước 1–4): Category Definition (theo Shopper) → Category Role (Destination / Routine / Convenience / Seasonal) → Category Assessment → Category Scorecard.",
-          "Pha Thực thi (Bước 5–8): Category Strategy (Traffic vs Margin) → Category Tactics (Assortment, Pricing, Promo, Space) → Implementation → Review.",
-          "Nguyên tắc cốt lõi: Không tự định nghĩa ngành hàng theo dây chuyền sản xuất; phải định nghĩa theo Cây Quyết định Mua sắm của Shopper (Shopper Decision Tree - SDT).",
+          "Với chuỗi MT (Bách Hóa Xanh, WinMart+, Co.opmart): Không gian tủ đông cực kỳ đắt đỏ (~1.5–2m chiều ngang/cửa hàng). Buyer không quan tâm 'Brand bạn muốn bán gì', họ quan tâm 'Doanh thu & Lợi nhuận gộp trên mỗi mét tủ đông (Sales & Margin per Linear Meter)'.",
+          "Với tiệm GT (Tạp hóa): Chủ tiệm thường dùng chung 1 tủ đông cho cả kem, xúc xích, cá viên, chả giò. Sản phẩm quay vòng chậm hơn 2 tuần sẽ bị chủ tiệm tự ý rút điện ban đêm hoặc đẩy xuống đáy tủ.",
+          "Quy trình ECR 8-Step (Category Definition → Role → Assessment → Scorecard → Strategy → Tactics → Implementation → Review) giúp CJ đóng vai trò 'Category Advisor' thuyết phục chuỗi MT mở rộng không gian tủ đông.",
         ],
       },
       {
-        tag: "Slide 2/5 • Hành vi Shopper & Ma trận Đầu tư",
+        tag: "Slide 2/6 • Mô hình Khoa học & Công thức",
         frameworkRef: "Shopper Decision Tree (SDT) • GE 3×2 & Fair Share Index",
-        title: "Shopper Decision Tree & Ma trận GE 3×2 kết hợp Fair Share Index",
-        subtitle: "Biết chính xác Shopper chọn thuộc tính nào trước khi bước đến kệ hàng và chấm điểm đầu tư định lượng.",
+        title: "Shopper Decision Tree (SDT) & Fair Share Index (FSI)",
+        subtitle: "Sắp xếp danh mục theo đúng thứ tự ra quyết định trong đầu người Việt, không theo mã kế toán nội bộ.",
         formulaBox: {
-          label: "GE 3×2 Score & Fair Share Index (FSI)",
-          formula: "FSI = (Thị phần Brand trong Kênh / Thị phần Brand toàn thị trường) × 100",
-          benchmark: "FSI < 85: Đang bán dưới tiềm năng ở kênh đó (Cơ hội tăng trưởng) • GE ≥ 3.7: Invest to Grow",
+          label: "Fair Share Index (FSI) & Category Margin Pool",
+          formula: "FSI = (Brand Share trong Kênh/Chuỗi ÷ Brand Share toàn thị trường) × 100",
+          benchmark: "FSI < 85: Khoảng trống cơ hội rõ rệt (Under-indexed) • FSI > 115: Thế mạnh áp đảo • GE Score ≥ 3.7: Invest to Grow",
         },
         bullets: [
-          "Thứ tự SDT ngành Thực phẩm Đông lạnh: Sứ mệnh bữa ăn (Bữa chính vs Ăn vặt) → Định dạng (Mandu/Chả giò/Há cảo) → Thương hiệu (Bibigo/Cầu Tre) → Trọng lượng/Giá.",
-          "Gán đúng Category Role cho nhà bán lẻ: Destination (Kéo khách - Mandu Bibigo), Routine (Mua thường xuyên - Kimchi), Seasonal (Tết - Chả giò Cầu Tre).",
+          "SDT người Việt mua đồ đông lạnh: (1) Dịp ăn (Bữa cơm gia đình vs Ăn vặt tối vs Tiệc cuối tuần) → (2) Loại món (Mandu/Há cảo vs Chả giò vs Viên thả lẩu) → (3) Thương hiệu (Bibigo/Cầu Tre) → (4) Giá gói (ngưỡng tâm lý 35k–55k/gói).",
+          "Phân vai ngành hàng (Category Role) cho Buyer: Bibigo Mandu = Destination (kéo traffic giới trẻ/gia đình trẻ); Kimchi = Routine (tạo tần suất mua lặp lại hàng tuần); Chả giò Cầu Tre = Seasonal (bùng nổ dịp Tết/Giỗ).",
         ],
       },
       {
-        tag: "Slide 3/5 • Case Study Danh mục CJ Foods",
-        frameworkRef: "Portfolio Resource Allocation Matrix",
-        title: "Phân bổ nguồn lực Trade Spend theo GE 3×2 & Fair Share Index",
-        subtitle: "So sánh 4 ngành hàng chiến lược để tránh đầu tư dàn trải.",
+        tag: "Slide 3/6 • Insight Ngầm Thị Trường VN",
+        frameworkRef: "MT Back-Margin & GT Freezer Economics",
+        title: "Tại sao đề xuất mở rộng danh mục hay bị Buyer MT từ chối?",
+        subtitle: "Hiểu cấu trúc lợi nhuận thực tế (Front Margin + Back Margin) của chuỗi siêu thị Việt Nam.",
+        bullets: [
+          "1. Bẫy Front-Margin thấp: Nhiều chuỗi bán lẻ hiện đại kiếm lời chính từ Back-margin (chiết khấu thương mại, phí hỗ trợ mở cửa hàng mới, phí trưng bày đầu kệ, rebate doanh số). Nếu chỉ tính giá bán lẻ trừ giá nhập, bạn đang thương lượng sai trọng tâm.",
+          "2. Hiệu ứng Cannibalization với Nhãn hàng riêng (Private Label): WinMart, Bách Hóa Xanh, Co.op đều đẩy mạnh hàng nhãn riêng giá rẻ (chả giò, cá viên). Muốn họ giữ hàng CJ, phải chứng minh Bibigo mang lại 'Basket Size' (giá trị giỏ hàng) cao hơn và thu hút tệp khách hàng thu nhập trung-khá.",
+          "3. Tốc độ quay vòng ngày (ROS): Ở cửa hàng tiện lợi (Circle K, GS25, FamilyMart), diện tích tủ đông chỉ chứa được tối đa 6–8 mặt hàng — bất kỳ SKU nào bán < 1 gói/ngày/CH sẽ bị cắt mã (Delist) ngay sau 60 ngày.",
+        ],
+      },
+      {
+        tag: "Slide 4/6 • Case Study Số Liệu CJ Foods VN",
+        frameworkRef: "Portfolio Allocation & FSI Diagnostic",
+        title: "Ma trận Đầu tư 4 Ngành hàng CJ theo GE 3×2 & Fair Share Index",
+        subtitle: "Chuyển ngân sách từ nơi đã bão hòa sang kênh đang có FSI thấp.",
         table: {
-          headers: ["Ngành hàng (Brand)", "Category Role", "Attract / Strength", "FSI (Kênh MT vs GT)", "Chiến lược Đầu tư"],
+          headers: ["Ngành hàng (Brand)", "Category Role", "GE Score", "FSI Kênh GT vs MT", "Chiến lược Thương mại"],
           rows: [
-            ["Mandu (Bibigo)", "Destination", "4.5 / 4.4", "GT FSI = 78 (Thấp)", "Invest to Grow — Đẩy tủ đông & sampling GT"],
-            ["Kimchi (Bibigo)", "Routine", "4.2 / 4.6", "MT FSI = 115", "Invest to Grow — Bảo vệ thị phần số 1 & đa dạng size"],
-            ["Chả giò (Cầu Tre)", "Seasonal / Routine", "3.6 / 3.8", "GT FSI = 104", "Maintain — Tối ưu biên lợi nhuận, tập trung cao điểm Tết"],
-            ["Mì gói (Ohya!)", "Convenience / Trial", "4.0 / 2.6", "GT FSI = 62", "Build Selective — Mở rộng độ phủ GT & pack dùng thử"],
+            ["Mandu (Bibigo)", "Destination", "4.5 / 4.4", "MT=124 | GT=68", "Dồn lực tủ đông chuyên dụng & sampling cho GT thành thị"],
+            ["Kimchi (Bibigo)", "Routine", "4.2 / 4.6", "MT=118 | GT=74", "Bảo vệ mặt kệ ngang tầm mắt MT; ra gói nhỏ 150g giá 22k cho GT"],
+            ["Chả giò (Cầu Tre)", "Seasonal", "3.6 / 3.8", "MT=92 | GT=108", "Giữ ổn định, dồn 60% ngân sách trưng bày vào 8 tuần trước Tết"],
+            ["Mì gói (Ohya!)", "Convenience", "4.0 / 2.6", "MT=85 | GT=54", "Mở rộng độ phủ GT bằng gói dùng thử + trưng bày quầy tính tiền"],
           ],
         },
       },
       {
-        tag: "Slide 4/5 • Sai lầm Chiến lược cần tránh",
-        frameworkRef: "Category Captaincy Pitfalls",
-        title: "3 bẫy tư duy khi làm Category Review với Chuỗi MT & RSM",
-        subtitle: "Lý do nhiều đề xuất của Trade Marketing bị nhà bán lẻ từ chối.",
-        bullets: [
-          "Chỉ nói về tăng trưởng của riêng Brand mình ('Bibigo tăng 20%') mà không chứng minh mình giúp tổng ngành hàng của nhà bán lẻ (Total Category Pool) tăng trưởng.",
-          "Áp dụng cùng một Category Role cho kênh Hypermarket (Shopper tìm sự đa dạng) và Cửa hàng tiện lợi (Shopper cần tốc độ & gói nhỏ).",
-          "Dùng dữ liệu tổng thị trường để thuyết phục một chuỗi siêu thị có tệp khách hàng hoàn toàn khác biệt thay vì bóc tách FSI riêng cho chuỗi đó.",
-        ],
+        tag: "Slide 5/6 • Tình huống Phản biện Thực chiến",
+        frameworkRef: "KAM & Category Advisor Dilemma",
+        title: "Tình huống: Buyer siêu thị đòi cắt 2 SKU Cầu Tre vì 'bán chậm hơn hàng nhãn riêng'",
+        subtitle: "Cách dùng dữ liệu Shopper & Basket Analysis để giữ mã hàng.",
+        dilemma: {
+          scenario:
+            "Buyer chuỗi MT báo muốn delist Chả giò Rế Cầu Tre 400g để nhường chỗ cho Chả giò nhãn riêng giá rẻ hơn 25%, vì sản lượng gói bán ra của nhãn riêng cao hơn.",
+          wrongMove:
+            "Xin giảm giá 15% để cạnh tranh trực tiếp với hàng nhãn riêng — vừa mất biên lợi nhuận, vừa không thắng nổi giá vốn của siêu thị.",
+          rightMove:
+            "Trình bày dữ liệu Basket Value & Gross Profit Dollars: Chứng minh 1 khách mua Chả giò Cầu Tre mang lại lợi nhuận gộp tuyệt đối (VND/gói) cao hơn 35% và thường mua kèm rau sống, bún, nước chấm (tổng giỏ hàng cao hơn 2.1x) — đề xuất giữ Cầu Tre ở phân khúc Premium & dùng promo mua kèm cuối tuần.",
+        },
       },
       {
-        tag: "Slide 5/5 • Tổng kết & Thực hành",
-        frameworkRef: "ECR Assessment → Tactics",
-        title: "Thực hành xếp hạng danh mục trên Ma trận GE 3×2",
-        subtitle: "Áp dụng ngay vào danh mục sản phẩm khu vực anh/chị phụ trách.",
-        bullets: [
-          "1. Tải template 02_Category_GE_Matrix_CJ.csv để xem bộ trọng số chấm điểm mẫu.",
-          "2. Mở tab 'Thực hành Lab' để mô phỏng điểm Attractiveness & Strength.",
+        tag: "Slide 6/6 • Playbook Hành động theo Vai trò",
+        frameworkRef: "ECR Execution",
+        title: "Ứng dụng Category Management vào công việc hàng tuần",
+        subtitle: "Chuyển từ tư duy 'bán mọi thứ cho mọi nơi' sang 'đúng vai trò, đúng kênh'.",
+        roleActions: [
+          {
+            role: "Trade Marketing",
+            action: "Xây dựng Category Story Deck (không quá 8 slide) chứng minh CJ giúp tăng tổng doanh thu ngành hàng của chuỗi MT, cập nhật mỗi quý.",
+          },
+          {
+            role: "KAM (Kênh MT)",
+            action: "Đàm phán không gian tủ đông dựa trên GMROII & Profit per Meter thay vì chỉ xin giảm phí listing.",
+          },
+          {
+            role: "ASM (Kênh GT)",
+            action: "Kiểm tra FSI từng tỉnh; tỉnh nào FSI < 75 thì tập trung mở điểm bán có tủ đông chuẩn thay vì rải đều.",
+          },
         ],
       },
     ],
   },
   3: {
     sessionNumber: 3,
-    sessionTitle: "Assortment Optimization (CEPs, TURF & GMROII)",
-    durationLabel: "3 giờ • Chuẩn Ehrenberg-Bass & Retail Merchandising",
+    sessionTitle: "Assortment Optimization (CEPs, TURF & Pack-Price Architecture)",
+    durationLabel: "3 giờ • 6 Slide Thực chiến Ngành Thực phẩm VN",
     slides: [
       {
-        tag: "Slide 1/5 • Nền tảng Khoa học FMCG",
+        tag: "Slide 1/6 • Thực tế Ngành Thực phẩm VN",
         frameworkRef: "Category Entry Points (CEPs) • Pack-Price Architecture (PPA)",
-        title: "Thiết kế Assortment theo Category Entry Points & Sứ mệnh Mua",
+        title: "Bài toán Sức chứa Tủ đông & Ngưỡng Chi tiêu (Price Point) người Việt",
         subtitle:
-          "Theo Jenni Romaniuk (Ehrenberg-Bass), người mua không nghĩ đến sản phẩm theo mã SKU — họ nghĩ theo tình huống tiêu dùng (CEPs: 'bữa sáng nhanh 5 phút', 'lẩu cuối tuần cùng bạn').",
+          "Ở kênh GT Việt Nam, 75% người nội trợ đi chợ/tạp hóa hằng ngày với ngân sách chi tiêu mỗi lần mua đồ ăn kèm chỉ từ 25,000 – 50,000đ. Đưa gói 500g giá 85,000đ vào tiệm tạp hóa nhỏ là công thức thất bại.",
         bullets: [
-          "Pack-Price Architecture (PPA): Mỗi kênh cần một cấu trúc giá và kích cỡ phù hợp (Single-serve 150g–175g cho CVS, Family pack 350g–500g cho GT/MT, Bulk 1kg cho Horeca).",
-          "Định luật Hiệu suất Kệ (Shelf Space Elasticity): Diện tích trưng bày có hạn; thêm SKU trùng công dụng sẽ làm giảm tốc độ quay vòng bình quân (Velocity) và tăng chi phí tồn kho.",
-          "Nguyên tắc Assortment: Phải tối đa hóa tỷ lệ tiếp cận Shopper không trùng lặp (Incremental Reach) chứ không phải cộng dồn số lượng SKU.",
+          "Pack-Price Architecture (PPA): Phải thiết kế thang giá & trọng lượng riêng cho từng kênh. Gói 150g–175g (22k–29k) giúp phá rào cản dùng thử ở GT & CVS; gói 350g–500g (49k–79k) tối ưu cho gia đình đi siêu thị cuối tuần; gói 1kg tối ưu cho Horeca/Quán ăn.",
+          "Category Entry Points (CEPs): Người Việt mua Bibigo Mandu cho 3 tình huống chính: (1) Bữa sáng nhanh cho con trước khi đi học, (2) Món nhậu/ăn đêm nhanh cho giới trẻ, (3) Thả lẩu cuối tuần. Mỗi CEP đòi hỏi định vị hương vị & kích cỡ khác nhau.",
+          "Luật hiệu suất tủ đông: Một tủ đông GT chuẩn 300L chỉ trưng bày đẹp tối đa 6–8 SKU của một nhà cung cấp. Đưa 15 SKU vào sẽ làm 7 SKU nằm dưới đáy tủ và hết hạn.",
         ],
       },
       {
-        tag: "Slide 2/5 • Công thức Tối ưu Danh mục",
+        tag: "Slide 2/6 • Mô hình Khoa học & Công thức",
         frameworkRef: "TURF Analysis • GMROII & Velocity",
-        title: "Đo lường hiệu quả SKU bằng Velocity, Contribution & GMROII",
-        subtitle: "Kết hợp tốc độ bán ra và hiệu quả sinh lời trên từng đồng vốn tồn kho.",
+        title: "Lọc danh mục MSL bằng TURF Analysis & GMROII",
+        subtitle: "Tìm tập hợp SKU ít nhất nhưng phủ được nhiều nhu cầu Shopper nhất (tránh ăn thịt nội bộ).",
         formulaBox: {
-          label: "Velocity & GMROII (Gross Margin Return on Inventory Investment)",
-          formula: "Velocity = Units Sold / Active Outlets  |  GMROII = Gross Margin ($) / Avg Inventory Cost ($)",
-          benchmark: "MSL Winner: Velocity Top 30% & GMROII > 2.5 • Loser: Contribution < 2% & Không tạo Incremental Reach",
+          label: "Velocity & GMROII",
+          formula: "Velocity = Units Sold / Active Outlets  |  GMROII = Gross Margin (VND) / Avg Inventory Cost (VND)",
+          benchmark: "MSL Winner: Velocity Top 30% & GMROII ≥ 2.5 • Nếu SKU mới có Incremental Reach < 3% trên TURF → Cắt/Thay thế",
         },
         bullets: [
-          "TURF (Total Unduplicated Reach & Frequency): Tìm tập hợp tối thiểu các SKU (ví dụ 5–6 SKU MSL) phủ được 85–90% nhu cầu của Shopper tại điểm bán.",
-          "Chính sách 4 nhóm hành động: Keep & Expand Facing (Winner) • Regionalize (Đặc thù vùng) • Delist/Replace (Loser) • Launch with Cannibalization Guardrail (NPD).",
+          "TURF (Total Unduplicated Reach & Frequency): Đo xem khi thêm 1 SKU mới (VD: Mandu Phô mai), có bao nhiêu % khách hàng MỚI bước vào ngành hàng so với việc chỉ chuyển khách từ Mandu Thịt sang (Cannibalization).",
+          "Phân tầng Must-Stock-List (MSL): Không bắt mọi cửa hàng nhập cùng một danh sách; chia rõ Core MSL (4 SKU bắt buộc mọi nơi) và Tier-A Expansion (+4 SKU chỉ dành cho cửa hàng doanh số cao).",
         ],
       },
       {
-        tag: "Slide 3/5 • Case Study Tối ưu Kệ Tủ đông",
-        frameworkRef: "CJ Foods VN • Tái cấu trúc MSL Kênh GT",
-        title: "Loại bỏ SKU đuôi dài để giải phóng 25% sức chứa tủ đông GT",
-        subtitle: "Phân tích 4 SKU mẫu tại 100 cửa hàng GT có tủ đông CJ.",
+        tag: "Slide 3/6 • Insight Ngầm Thị Trường VN",
+        frameworkRef: "Regional Taste & Shopper Mission",
+        title: "3 bẫy chết người khi làm Assortment giữa các vùng Việt Nam",
+        subtitle: "Khẩu vị, thu nhập và thói quen dự trữ giữa Hà Nội – TP.HCM – Mekong khác biệt rất lớn.",
+        bullets: [
+          "1. Áp đặt danh mục Miền Nam ra Miền Bắc: Người tiêu dùng Miền Nam chuộng vị ngọt nhẹ, tiện lợi (Chả giò rế tôm thịt, Mandu bắp/hải sản); Miền Bắc chuộng vị đậm đà truyền thống và nấu lẩu/chiên giòn nhiều hơn vào mùa đông.",
+          "2. Nghịch lý 'Gói nhỏ lợi nhuận cao nhưng khó bán ở MT': Ở siêu thị lớn, khách hàng so sánh giá trên mỗi 100g (Unit Price) — gói lớn/value pack bán chạy; nhưng ở tạp hóa GT, khách chỉ nhìn tổng tiền phải rút ví (Out-of-pocket Price) dưới 35,000đ.",
+          "3. Bẫy SKU 'Cái tôi của Brand' (Vanity SKUs): Các hương vị giới hạn (Limited Edition) chỉ bán tốt ở thành phố lớn trong 2 tháng đầu, nhưng nếu để Sales rải xuống tuyến huyện sẽ trở thành hàng tồn chết.",
+        ],
+      },
+      {
+        tag: "Slide 4/6 • Case Study Số Liệu CJ Foods VN",
+        frameworkRef: "Tái cấu trúc MSL Tủ đông Kênh GT",
+        title: "Cắt giảm SKU đuôi dài để tăng +28% doanh số trên cùng 1 tủ đông",
+        subtitle: "Phân tích thực tế 4 SKU tại 100 điểm bán GT có tủ đông CJ.",
         table: {
-          headers: ["SKU", "Velocity (Gói/CH/Tháng)", "Contribution", "GMROII", "Incremental Reach", "Quyết định chiến lược"],
+          headers: ["SKU", "Velocity (Gói/CH/Tháng)", "GMROII", "Incremental Reach (TURF)", "Quyết định MSL"],
           rows: [
-            ["Bibigo Mandu Thịt 350g", "50", "38%", "3.4", "Cốt lõi (Anchor)", "MSL Bắt buộc — Cấp 2 facings ngang tầm mắt"],
-            ["Bibigo Kimchi 500g", "40", "29%", "3.1", "+22% khách mới", "MSL Bắt buộc — Ghép cross-sell cạnh Mandu"],
-            ["Chả giò Cầu Tre 400g", "25", "21%", "2.3", "+14% khách tiệc", "MSL Tier A/B — Đẩy mạnh dịp cuối tuần/lễ"],
-            ["Há cảo Mini 1kg", "7", "4%", "0.9", "< 2% (Ăn thịt 300g)", "Delist khỏi GT — Chuyển sang kênh B2B/Horeca"],
+            ["Bibigo Mandu Thịt 350g", "50", "3.4", "Anchor (Cốt lõi)", "Core MSL — Cấp 2 facings ngang tầm mắt"],
+            ["Bibigo Kimchi 150g/500g", "40", "3.1", "+22% khách mới", "Core MSL — 150g cho GT, 500g cho MT"],
+            ["Chả giò Cầu Tre Rế 400g", "25", "2.3", "+14% dịp tiệc/cuối tuần", "Tier A/B MSL — Tăng tồn trước Lễ/Tết"],
+            ["Há cảo Mini Gói lớn 1kg", "7", "0.9", "< 2% (Ăn thịt gói 300g)", "Delist khỏi GT — Chuyển sang B2B/Horeca"],
           ],
         },
       },
       {
-        tag: "Slide 4/5 • Quản trị Rủi ro Danh mục",
-        frameworkRef: "Cannibalization & Complexity Cost",
-        title: "Cái giá ẩn của SKU Complexity (Độ phức tạp danh mục)",
-        subtitle: "Tại sao giữ các SKU bán chậm lại làm giảm doanh số của SKU bán chạy?",
-        bullets: [
-          "Tồn kho chết tại tủ đông GT chiếm mất diện tích của SKU Winner → gây OOS (Out-of-Stock) vào cuối tuần khi sức mua tăng cao.",
-          "Tăng chi phí sản xuất, đổi mã, và tỷ lệ hàng cận date hủy bỏ trên toàn chuỗi cung ứng lạnh.",
-          "Đội ngũ NVBH mất tập trung khi phải chào 25 SKU thay vì dồn lực vào 6–8 SKU MSL cốt lõi.",
-        ],
+        tag: "Slide 5/6 • Tình huống Phản biện Thực chiến",
+        frameworkRef: "NPD Launch & Assortment Dilemma",
+        title: "Tình huống: Công ty ra mắt 3 vị Mandu mới — có nên ép phủ 100% điểm bán GT?",
+        subtitle: "Xử lý bài toán xung đột giữa KPI độ phủ NPD và sức khỏe tủ đông.",
+        dilemma: {
+          scenario:
+            "Bộ phận Marketing vừa ra mắt 3 SKU Mandu vị mới (Phô mai, Bò bulgogi, Chay) và yêu cầu đội Sales phủ cả 3 SKU vào 5,000 điểm bán GT trong tháng đầu tiên.",
+          wrongMove:
+            "Ép NVBH nhồi cả 3 SKU mới vào tất cả tiệm tạp hóa nhỏ. Chủ tiệm phải bớt số lượng nhập của Mandu Thịt (SKU bán chạy nhất) → gây OOS SKU chủ lực, còn SKU mới bán chậm bị cận date.",
+          rightMove:
+            "Áp dụng phân tầng NPD: Phủ 100% vào kênh MT & CVS thành thị; ở kênh GT chỉ đưa vào Top 20% cửa hàng Tier A có tủ đông lớn. Dùng SKU Mandu Chay tập trung đánh quanh các khu vực gần chùa/chợ vào ngày Mùng 1 & Rằm.",
+        },
       },
       {
-        tag: "Slide 5/5 • Tổng kết & Thực hành",
-        frameworkRef: "Assortment → Must-Stock-List (MSL)",
-        title: "Xây dựng bảng MSL chuẩn theo Tier cửa hàng",
-        subtitle: "Chuyển hóa phân tích dữ liệu thành danh mục bắt buộc cho Sales.",
-        bullets: [
-          "1. Tải 03_Assortment_MSL_Plan_CJ.csv để xem cấu trúc phân tầng MSL theo Tier A/B/C và MT/CVS.",
-          "2. Dùng tab 'Thực hành Lab' để kiểm tra ngưỡng Winner/Loser của từng SKU.",
+        tag: "Slide 6/6 • Playbook Hành động theo Vai trò",
+        frameworkRef: "MSL Governance",
+        title: "Checklist tối ưu Assortment hàng quý",
+        subtitle: "Giữ danh mục luôn tinh gọn và sinh lời cao nhất.",
+        roleActions: [
+          {
+            role: "Trade Marketing",
+            action: "Chạy phân tích Pareto & GMROII mỗi quý; mạnh dạn đề xuất cắt/chuyển kênh 10–15% SKU đáy bảng.",
+          },
+          {
+            role: "Sales (SS / NVBH)",
+            action: "Kiểm tra tuân thủ 100% Core MSL trước khi chào thêm các SKU phụ hoặc SKU mới.",
+          },
+          {
+            role: "KAM",
+            action: "Đàm phán giữ đúng Pack-Price Architecture theo từng chuỗi (VD: gói 175g cho WinMart+/GS25, gói 500g–1kg cho Lotte/AEON).",
+          },
         ],
       },
     ],
@@ -267,351 +336,468 @@ const TRADE_SLIDE_DECKS: Record<number, SessionDeck> = {
   4: {
     sessionNumber: 4,
     sessionTitle: "Commercial Execution & Perfect Store Science",
-    durationLabel: "3 giờ • Chuẩn NielsenIQ Perfect Store & Shopper Psychology",
+    durationLabel: "3 giờ • 6 Slide Thực chiến Ngành Thực phẩm VN",
     slides: [
       {
-        tag: "Slide 1/5 • Nền tảng Khoa học FMCG",
-        frameworkRef: "Shopper Attention Science • Distinctive Brand Assets (DBAs)",
-        title: "Tâm lý học Điểm bán: Cuộc chiến 3–7 giây trước kệ hàng",
+        tag: "Slide 1/6 • Thực tế Ngành Thực phẩm VN",
+        frameworkRef: "Shopper Attention Science • Distinctive Brand Assets",
+        title: "Cuộc chiến 3–7 giây trước Cửa Kính Mờ của Tủ Đông",
         subtitle:
-          "Nghiên cứu Eye-tracking trong ngành FMCG cho thấy 70% quyết định chọn thương hiệu diễn ra tại điểm bán và người mua chỉ dành trung bình 3–7 giây quét kệ.",
+          "Ngành hàng đông lạnh có một bất lợi vật lý cực lớn so với hàng khô: sản phẩm nằm sau lớp kính đóng sương/tuyết và ánh sáng yếu. Nếu bao bì và POSM không đủ nổi bật, Shopper sẽ lướt qua trong 3 giây.",
         bullets: [
-          "Distinctive Brand Assets (DBAs — Jenni Romaniuk): Màu xanh/vàng đặc trưng của Bibigo, nhận diện Cầu Tre phải đồng bộ trên bao bì, wobbler và header tủ đông để kích hoạt trí nhớ tức thì.",
-          "Nguyên tắc Cân bằng Trưng bày (SOVS vs SOM): Share of Visible Shelf (tỷ lệ mặt trưng bày) phải ≥ Share of Market (thị phần). Nếu SOVS < SOM, thương hiệu sẽ mất thị phần tự nhiên.",
-          "Vùng Vàng (Eye-Level Zone — cao 1.2m–1.6m): Tạo tốc độ bán cao hơn 35–50% so với kệ dưới cùng.",
+          "Distinctive Brand Assets (DBAs — Jenni Romaniuk): Màu xanh lá/vàng đặc trưng của Bibigo và đỏ/vàng của Cầu Tre phải xuất hiện đồng bộ trên Header tủ đông, Decal dán kính và Bảng giá kẹp kệ (Price Strip).",
+          "Hiệu ứng 'Cửa kính mở ra đóng vào': Khách hàng ngại đứng mở cửa tủ đông lâu để tìm hàng vì lạnh tay. Những gói hàng nằm ở hàng đầu tiên (Eye-level / Top basket) có tỷ lệ được nhặt cao gấp 2.4 lần hàng nằm ở giỏ dưới.",
+          "Quy luật Weekend Spike: Tại Việt Nam, 55–65% lượng mua thực phẩm đông lạnh kênh MT & GT thành thị rơi vào chiều Thứ 6, Thứ 7 và Chủ Nhật. Nếu OOS vào sáng Thứ 7, bạn mất hơn nửa doanh số tuần.",
         ],
       },
       {
-        tag: "Slide 2/5 • Mô hình Perfect Store & Phantom Inventory",
-        frameworkRef: "NielsenIQ Perfect Store Framework",
-        title: "Chấm điểm Perfect Store & Truy vết Phantom Inventory",
-        subtitle: "Đo lường chất lượng thực thi toàn diện thay vì chỉ kiểm đếm sự hiện diện.",
+        tag: "Slide 2/6 • Mô hình Khoa học & Công thức",
+        frameworkRef: "NielsenIQ Perfect Store • SOVS vs SOM • Phantom Inventory",
+        title: "Chấm điểm Perfect Store (PSEI) & Truy vết Phantom Inventory",
+        subtitle: "Đo lường thực thi gắn liền với chuyển đổi doanh số thật, không chấm điểm hình thức.",
         formulaBox: {
-          label: "Perfect Store Execution Index (PSEI)",
-          formula: "PSEI = 40%×OSA + 25%×Planogram (Eye-level/Facing) + 20%×POSM/DBAs + 15%×Pricing Compliance",
-          benchmark: "Perfect Store: ≥ 90% • Cần cải thiện: 75–89% • OOS > 5% làm mất trung bình 30–40% doanh số tiềm năng",
+          label: "Perfect Store Execution Index (PSEI) & Fair Share of Shelf",
+          formula: "PSEI = 40%×OSA + 25%×Planogram (Top Basket/Eye-level) + 20%×POSM/DBAs + 15%×Pricing",
+          benchmark: "SOVS (Tỷ lệ mặt tủ đông) phải ≥ SOM (Thị phần) • Chuẩn Perfect Store: PSEI ≥ 90% & 0% OOS cuối tuần",
         },
         bullets: [
-          "Phantom Inventory (Tồn kho ma): Hệ thống DMS/ERP báo cửa hàng vẫn còn hàng, nhưng thực tế ngoài tủ đông trống rỗng (hàng nằm trong kho sau hoặc sai số kiểm kê) → hệ thống không đặt hàng mới.",
-          "Shopper OOS Reaction: Khi SKU Bibigo hết hàng, ~45% shopper sẽ mua ngay thương hiệu đối thủ, ~30% bỏ qua không mua — tổn thất kép cả doanh số lẫn thói quen.",
+          "Phantom Inventory (Tồn kho ma): Lỗi phổ biến nhất ở siêu thị MT — hệ thống báo còn 24 gói Mandu (do mất cắp, hỏng bao bì hoặc kẹt trong kho lạnh phía sau chưa châm ra tủ), khiến hệ thống đặt hàng tự động (Auto-replenishment) không lên đơn mới trong suốt 2 tuần.",
+          "Shopper OOS Reaction: Theo nghiên cứu hành vi tại Việt Nam, khi món đông lạnh định mua hết hàng, ~45% shopper lấy ngay thương hiệu đối thủ ngay trong cùng tủ đông, ~30% đổi sang món khác → mất trắng doanh số.",
         ],
       },
       {
-        tag: "Slide 3/5 • Case Study Audit Điểm bán",
-        frameworkRef: "CJ Foods VN • Phân tích chênh lệch Doanh số theo Execution",
-        title: "Chứng minh tác động của Perfect Store lên Velocity tuần",
-        subtitle: "Đối chiếu 2 nhóm cửa hàng có cùng quy mô lưu lượng khách tại TP.HCM.",
+        tag: "Slide 3/6 • Insight Ngầm Thị Trường VN",
+        frameworkRef: "Field Audit Reality",
+        title: "3 chiêu thức 'lách audit' và sai lệch thực thi ngoài điểm bán",
+        subtitle: "Những điều ảnh chụp check-in đẹp lung linh trên app nhưng doanh số vẫn không tăng.",
+        bullets: [
+          "1. Xếp hàng 'mặt tiền' chỉ để chụp ảnh: Nhân viên xếp 3 gói ra sát kính chụp ảnh báo cáo Perfect Store, bên trong rỗng hoặc bị hàng đối thủ chiếm chỗ ngay sau khi nhân viên rời đi.",
+          "2. Tủ đông tài trợ bị 'chiếm dụng' (Freezer Hijacking): CJ đầu tư tủ đông cho tiệm GT, nhưng chủ tiệm bỏ đầy thịt cá tươi sống hoặc hàng của đối thủ lên trên che lấp toàn bộ sản phẩm CJ.",
+          "3. Giá bán lẻ bị đẩy cao bất thường ở GT hoặc sai bảng giá promo ở MT: Bảng giá dán trên kệ vẫn ghi giá khuyến mãi tuần trước hoặc không có giá, khiến shopper ngại hỏi và bỏ qua.",
+        ],
+      },
+      {
+        tag: "Slide 4/6 • Case Study Số Liệu CJ Foods VN",
+        frameworkRef: "Execution Impact on Weekly Velocity",
+        title: "Chênh lệch Doanh số gấp 2.5x giữa Cửa hàng Perfect Store và Lỗi Thực thi",
+        subtitle: "Dữ liệu đối chiếu 2 nhóm cửa hàng cùng quy mô khu dân cư tại TP.HCM.",
         table: {
-          headers: ["Chỉ số Audit", "Nhóm Perfect Store (PSEI ≥ 90%)", "Nhóm Lỗi Thực thi (PSEI < 70%)", "Chênh lệch hiệu suất"],
+          headers: ["Hạng mục Audit", "Nhóm Perfect Store (PSEI ≥ 90%)", "Nhóm Lỗi Thực thi (PSEI < 70%)", "Hệ quả trực tiếp"],
           rows: [
-            ["OSA (SKU MSL trên kệ)", "98% (không OOS cuối tuần)", "65% (OOS Bibigo Mandu 350g)", "-33 điểm % OSA"],
-            ["SOVS (Tỷ lệ mặt tủ đông)", "42% (ngang tầm mắt, sạch)", "18% (bị che bởi hàng khác)", "Giảm 57% khả năng nhìn thấy"],
-            ["Pricing & POSM", "Đúng giá niêm yết + Wobbler rõ", "Không bảng giá / POSM cũ", "Shopper ngại hỏi giá"],
-            ["Doanh số bình quân/CH/tháng", "4.8 triệu VND", "1.9 triệu VND", "Gấp 2.52 lần doanh số"],
+            ["OSA (đặc biệt T6–CN)", "98% (Châm hàng sáng T6)", "62% (OOS Bibigo Mandu 350g)", "Mất toàn bộ sóng mua cuối tuần"],
+            ["Vị trí giỏ tủ đông", "Top basket / Ngang tầm mắt (SOVS 42%)", "Đáy tủ / Đóng tuyết (SOVS 15%)", "Giảm 60% khả năng nhìn thấy"],
+            ["POSM & Bảng giá", "Rõ giá, sạch sẽ, không che kính", "Rách, thiếu giá, bị dán đè", "Shopper không biết có KM"],
+            ["Doanh số/CH/tháng", "4.8 triệu VND", "1.9 triệu VND", "Gấp 2.52 lần doanh số"],
           ],
         },
       },
       {
-        tag: "Slide 4/5 • Quản trị Thực địa (Field Execution)",
-        frameworkRef: "Closed-Loop Execution Governance",
-        title: "Vòng lặp khép kín giữa Trade Marketing – Coach – DMS",
-        subtitle: "Biến dữ liệu ảnh chụp thực địa thành hành động sửa lỗi trong 48 giờ.",
-        bullets: [
-          "Audit có trọng tâm: Không chấm điểm mọi cửa hàng như nhau; ưu tiên 20% cửa hàng Tier A đóng góp 70% doanh số vùng.",
-          "Đo ROI của POSM & Tủ đông: Theo dõi Sell-out 4 tuần trước và sau khi lắp đặt tủ đông/display; cửa hàng có Velocity dưới ngưỡng sau 60 ngày phải thu hồi/luân chuyển thiết bị.",
-          "Kết hợp hệ thống Coach (ABCD) khi SS đi thị trường để sửa tận gốc thói quen sắp xếp và châm hàng của NVBH.",
-        ],
+        tag: "Slide 5/6 • Tình huống Phản biện Thực chiến",
+        frameworkRef: "Freezer ROI & Execution Dilemma",
+        title: "Tình huống: 30% tủ đông CJ tài trợ ở GT đang bị chủ tiệm bỏ lẫn hàng đối thủ",
+        subtitle: "Xử lý khéo léo để giữ quan hệ chủ tiệm nhưng vẫn bảo vệ được tài sản thương hiệu.",
+        dilemma: {
+          scenario:
+            "Audit thực địa phát hiện 30% tủ đông có logo Bibigo/Cầu Tre tại tuyến tỉnh đang bị chủ tiệm dùng để trữ hải sản tươi sống và sản phẩm của đối thủ, làm doanh số CJ tụt giảm.",
+          wrongMove:
+            "Căng thẳng dọa thu hồi tủ ngay lập tức với mọi cửa hàng vi phạm → chủ tiệm tự ái, cắt luôn mã hàng CJ và chuyển sang nhập hoàn toàn của đối thủ.",
+          rightMove:
+            "Phân loại theo doanh số: Với cửa hàng vẫn đạt ≥ 80% cam kết doanh số tháng, đàm phán chia ngăn bằng vách ngăn mica (giữ 70% diện tích mặt trên cho CJ). Với cửa hàng dưới 50% cam kết liên tiếp 2 tháng dù đã Coach hỗ trợ, kiên quyết luân chuyển tủ sang điểm bán mới tiềm năng hơn.",
+        },
       },
       {
-        tag: "Slide 5/5 • Tổng kết & Thực hành",
-        frameworkRef: "Visibility + Availability + Affordability",
-        title: "Thực hành chấm điểm Perfect Store Scorecard",
-        subtitle: "Áp dụng bộ tiêu chí chuẩn vào công tác audit điểm bán.",
-        bullets: [
-          "1. Tải checklist 04_Commercial_Execution_Checklist_CJ.csv để chuẩn hóa biểu mẫu audit.",
-          "2. Chuyển sang tab 'Thực hành Lab' để chạy mô phỏng tính điểm Compliance cho cửa hàng.",
+        tag: "Slide 6/6 • Playbook Hành động theo Vai trò",
+        frameworkRef: "Coach ABCD + Execution Loop",
+        title: "Quy trình 48 giờ sửa lỗi thực thi ngoài thị trường",
+        subtitle: "Gắn dữ liệu ảnh chụp với hành động thực tế của đội ngũ.",
+        roleActions: [
+          {
+            role: "Trade Marketing",
+            action: "Thiết kế POSM chống ẩm/chống đọng sương chuyên dụng cho tủ đông và chuẩn hóa Planogram theo 3 kích cỡ tủ (300L, 500L, 1000L).",
+          },
+          {
+            role: "SS / Coach",
+            action: "Khi đi thị trường, kiểm tra 3 điểm đầu tiên: Kính tủ có sạch không? Giỏ trên cùng có đủ Core MSL không? Kho sau có bị Phantom Inventory không?",
+          },
+          {
+            role: "KAM / PG (Kênh MT)",
+            action: "Bắt buộc châm đầy kệ (Refill) vào chiều Thứ 5 và sáng Thứ 7 để đón sóng mua cuối tuần.",
+          },
         ],
       },
     ],
   },
   5: {
     sessionNumber: 5,
-    sessionTitle: "Distribution & Route-to-Market (ACV, PCV & SPWD)",
-    durationLabel: "3 giờ • Chuẩn NielsenIQ Distribution Analytics",
+    sessionTitle: "Distribution & Route-to-Market (ACV, PCV & Cost-to-Serve)",
+    durationLabel: "3 giờ • 6 Slide Thực chiến Ngành Thực phẩm VN",
     slides: [
       {
-        tag: "Slide 1/5 • Nền tảng Khoa học FMCG",
-        frameworkRef: "NielsenIQ Distribution Metrics: ND vs ACV vs PCV",
-        title: "Vượt qua bẫy 'Độ phủ số lượng': Numeric vs Weighted (ACV/PCV)",
+        tag: "Slide 1/6 • Thực tế Ngành Thực phẩm VN",
+        frameworkRef: "NielsenIQ ND vs ACV vs PCV • Cold-Chain RTM",
+        title: "Bài toán Độ phủ Thực chất: Đừng để bị lừa bởi 'Độ phủ số lượng'",
         subtitle:
-          "Đếm số lượng điểm bán (Numeric Distribution) dễ dẫn đến ngộ nhận chiến lược. Trong FMCG chuẩn quốc tế, giá trị thực nằm ở ACV và PCV.",
+          "Việt Nam có hàng trăm nghìn tiệm tạp hóa nhỏ, nhưng chi phí giao hàng lạnh (xe tải lạnh, đá khô, nhân sự tuyến) đắt gấp 2–2.5 lần hàng khô. Mở sai điểm bán là đốt lợi nhuận.",
         bullets: [
-          "Numeric Distribution (ND%): % số cửa hàng có bán sản phẩm trên tổng vũ trụ điểm bán (Universe). Coi tiệm tạp hóa nhỏ ngang bằng siêu thị lớn.",
-          "ACV% (All Commodity Volume / Weighted Distribution): % tổng doanh số bán lẻ của các cửa hàng có bán sản phẩm trên tổng doanh số toàn thị trường.",
-          "PCV% (Product Category Volume): % tổng doanh số riêng ngành hàng (VD: thực phẩm đông lạnh) do các cửa hàng có bán sản phẩm của mình nắm giữ.",
+          "Numeric Distribution (ND%): % số điểm bán có hàng trên tổng Universe. Nếu NVBH mở 100 tiệm tạp hóa hẻm sâu chỉ nhập 1–2 gói/tháng, ND% tăng đẹp nhưng công ty lỗ tiền xăng xe giao hàng.",
+          "ACV% (All Commodity Volume / Weighted Distribution): Đo % tổng sức mua bán lẻ của các cửa hàng có bán hàng CJ. Phản ánh bạn có mặt ở những cửa hàng 'ra tiền' hay không.",
+          "PCV% (Product Category Volume): Đo % tổng doanh số riêng ngành hàng Thực phẩm đông lạnh mà các điểm bán của bạn đang nắm giữ — thước đo chuẩn xác nhất cho Trade Marketing.",
         ],
       },
       {
-        tag: "Slide 2/5 • Chỉ số Chất lượng Phân phối",
-        frameworkRef: "SPWD (Sales Per Point of Weighted Distribution)",
-        title: "Chẩn đoán Execution Gap bằng ma trận ND% – ACV% & SPWD",
-        subtitle: "Phân biệt rõ vấn đề 'Thiếu độ phủ' với vấn đề 'Sản phẩm không quay vòng'.",
+        tag: "Slide 2/6 • Mô hình Khoa học & Công thức",
+        frameworkRef: "SPWD & Execution Gap Matrix",
+        title: "Chẩn đoán Execution Gap qua ND% – ACV% & SPWD",
+        subtitle: "Phân biệt vùng thiếu điểm bán lớn với vùng bị tắc ở điểm bán nhỏ.",
         formulaBox: {
-          label: "SPWD & Coverage Quality",
-          formula: "SPWD = Total Brand Sales / Weighted Distribution (ACV %)  |  Coverage % = (AO / Universe) × 100",
-          benchmark: "ACV > ND + 15%: Đang phủ tốt điểm bán lớn • ND > ACV + 15%: Tắc ở điểm bán nhỏ (Cost-to-Serve cao)",
+          label: "SPWD (Sales Per Point of Weighted Distribution)",
+          formula: "SPWD = Total Brand Sales ÷ ACV%  |  Coverage % = (AO ÷ Universe) × 100",
+          benchmark: "Chuẩn khỏe: ACV% ≥ ND% + 15% (đã phủ tốt điểm bán lớn) • Nếu ND% > ACV% + 15%: Đang phủ tràn lan tiệm nhỏ, Cost-to-Serve quá cao",
         },
         bullets: [
-          "Nếu ACV tăng nhưng SPWD giảm mạnh: Cảnh báo sản phẩm mới mở vào các cửa hàng không phù hợp tệp khách hoặc đang ăn thịt SKU cũ.",
-          "Rolling AO (90 ngày) & Churn Rate: Tỷ lệ điểm bán mua lần đầu rồi ngưng mua (1-time buyers) phản ánh chất lượng mở điểm bán kém.",
+          "Tín hiệu cảnh báo SPWD: Khi ACV tăng thêm +10 điểm % nhờ mở rộng kênh mới nhưng SPWD giảm > 15%, nghĩa là sản phẩm mới đưa vào không phù hợp với tệp khách của điểm bán đó.",
+          "Rolling AO (90 ngày) vs Monthly AO: Một điểm bán thực sự khỏe phải phát sinh đơn hàng lặp lại tối thiểu 2 lần trong 90 ngày (Repeat Purchase Rate).",
         ],
       },
       {
-        tag: "Slide 3/5 • Case Study Route-to-Market",
-        frameworkRef: "CJ Foods VN • Phân tích Khoảng trống Phân phối Vùng",
-        title: "So sánh ND%, ACV% và Cost-to-Serve trên 3 thị trường trọng điểm",
-        subtitle: "Cùng là tăng doanh số, nhưng mỗi vùng đòi hỏi một đòn bẩy RTM hoàn toàn khác nhau.",
+        tag: "Slide 3/6 • Insight Ngầm Thị Trường VN",
+        frameworkRef: "RTM Cold-chain vs Ambient & Ghost Outlets",
+        title: "3 lỗ hổng kinh điển trong quản trị Tuyến bán hàng (RTM) tại Việt Nam",
+        subtitle: "Vì sao báo cáo mở mới điểm bán tháng nào cũng vượt KPI nhưng tổng doanh số vùng vẫn đi ngang?",
+        bullets: [
+          "1. Bẫy 'Ghost Outlets' (Điểm bán ma / Đơn 1 lần): Cuối tháng thiếu KPI mở mới, NVBH nhờ người quen hoặc tiệm nhỏ lấy 1 đơn tối thiểu 200k để ghi nhận AO, tháng sau 70% nhóm này không bao giờ mua lại.",
+          "2. Giao chung tuyến Khô và Lạnh không tối ưu: Tiệm tạp hóa nhỏ không có tủ đông chỉ bán được Mì Ohya! và gia vị; ngược lại cửa hàng thực phẩm sạch cần xe lạnh giao Bibigo & Cầu Tre — gộp chung một tiêu chuẩn phủ sẽ làm sai lệch năng lực tuyến.",
+          "3. Bỏ rơi khách hàng cũ (Churn Blindness): Chi phí tìm 1 điểm bán mới đắt gấp 4–5 lần giữ 1 điểm bán cũ, nhưng KPI thường chỉ thưởng cho 'Mở mới' mà không phạt khi mất 'Rolling AO'.",
+        ],
+      },
+      {
+        tag: "Slide 4/6 • Case Study Số Liệu CJ Foods VN",
+        frameworkRef: "RTM Regional Gap Diagnostic",
+        title: "Phân tích Ma trận ND%, ACV% và Cost-to-Serve trên 3 Vùng",
+        subtitle: "Mỗi vùng có một cấu trúc khoảng trống phân phối hoàn toàn khác nhau.",
         table: {
-          headers: ["Khu vực", "ND % (AO/Univ)", "ACV % (Trọng số)", "SPWD (Triệu/%)", "VPO (Triệu/Đơn)", "Chiến lược RTM tối ưu"],
+          headers: ["Khu vực", "ND %", "ACV %", "SPWD (Tr/%)", "VPO (Tr/Đơn)", "Hành động RTM Chuẩn"],
           rows: [
-            ["HCM Nội thành", "75.8%", "88.0%", "66.2", "3.20", "Đã phủ điểm lớn — Tập trung tăng VPO & Cross-sell"],
-            ["Miền Trung", "48.0%", "41.0%", "50.9", "2.90", "Thiếu độ phủ điểm bán lớn (ACV thấp) — Mở mới Key GT"],
-            ["Đông Nam Bộ", "70.0%", "52.0%", "43.6", "1.80", "ND > ACV (phủ nhiều tiệm nhỏ) — Tối ưu tuyến & nâng Drop Size"],
+            ["HCM Nội thành", "75.8%", "88.0%", "66.2", "3.20", "Phủ điểm lớn tốt — Tập trung tăng VPO bằng Cross-sell"],
+            ["Miền Trung", "48.0%", "41.0%", "50.9", "2.90", "ACV quá thấp — Dồn lực mở Key GT & chuỗi siêu thị địa phương"],
+            ["Đông Nam Bộ", "70.0%", "52.0%", "43.6", "1.80", "ND > ACV (phủ nhiều tiệm nhỏ) — Cắt giảm tần suất tiệm nhỏ, nâng Drop Size"],
           ],
         },
       },
       {
-        tag: "Slide 4/5 • Quản trị Hiệu quả Tuyến bán hàng",
-        frameworkRef: "Cost-to-Serve & Outlet Segmentation",
-        title: "Cân bằng giữa Mở rộng Độ phủ và Chi phí Phục vụ (Cost-to-Serve)",
-        subtitle: "Tránh bẫy chạy KPI số lượng điểm bán ảo làm phình chi phí logistics.",
-        bullets: [
-          "Phân tầng tần suất viếng thăm (Call Frequency) theo tiềm năng doanh số: Tier A (F4 - 4 lần/tháng), Tier B (F2), Tier C (F1 hoặc Telesales/B2B App).",
-          "Không ép NVBH mở mới cửa hàng nhỏ lẻ bằng đơn hàng 1–2 gói chỉ để đạt chỉ tiêu AO cuối tháng — tỷ lệ Churn tháng sau thường > 60%.",
-          "Tách riêng mạng lưới lạnh (Cold-chain RTM cho Bibigo/Cầu Tre) và mạng lưới khô (Ambient RTM cho Mì Ohya!) để tối ưu tải trọng xe.",
-        ],
+        tag: "Slide 5/6 • Tình huống Phản biện Thực chiến",
+        frameworkRef: "Cost-to-Serve Dilemma",
+        title: "Tình huống: Đội Sales mở thêm 400 tiệm nhỏ nhưng lợi nhuận vùng lại giảm",
+        subtitle: "Cân bằng giữa tăng trưởng độ phủ và hiệu quả chi phí vận hành.",
+        dilemma: {
+          scenario:
+            "Quý vừa qua, vùng Đông Nam Bộ mở mới 400 điểm bán GT (tăng ND% từ 55% lên 70%), nhưng ACV% chỉ tăng 3% và chi phí xe lạnh giao hàng tăng vọt 18%, làm âm lợi nhuận vùng.",
+          wrongMove:
+            "Tiếp tục đặt KPI mở thêm 300 điểm bán nữa ở tuyến xã/huyện xa bằng mọi giá để giữ đà tăng trưởng ND%.",
+          rightMove:
+            "Tái phân tầng tuyến (Route Re-engineering): Chuyển các tiệm có Drop Size < 500k/đơn sang tần suất F1 (1 lần/tháng) hoặc giao qua đại lý sỉ trung tâm (Sub-D), giải phóng xe lạnh tập trung phục vụ tần suất F4 cho nhóm cửa hàng Tier A/B (ACV cao).",
+        },
       },
       {
-        tag: "Slide 5/5 • Tổng kết & Thực hành",
-        frameworkRef: "Reach × Frequency × Drop Size",
-        title: "Lập Distribution Plan theo khu vực & kênh",
-        subtitle: "Xác định chính xác vùng cần mở AO vs vùng cần tăng VPO.",
-        bullets: [
-          "1. Tải 05_Distribution_Plan_RTM_CJ.csv để xem ma trận phân tích 7 khu vực/kênh.",
-          "2. Thực hành tính Coverage % và VPO trên tab 'Thực hành Lab'.",
+        tag: "Slide 6/6 • Playbook Hành động theo Vai trò",
+        frameworkRef: "RTM Execution",
+        title: "Checklist quản trị Độ phủ chất lượng trên RTM",
+        subtitle: "Chuyển trọng tâm từ 'bao nhiêu tiệm' sang 'tiệm nào ra tiền'.",
+        roleActions: [
+          {
+            role: "Trade Marketing",
+            action: "Đo lường song song Coverage (AO) và Churn Rate (điểm bán ngưng mua > 60 ngày) trong báo cáo RTM hàng tháng.",
+          },
+          {
+            role: "ASM / RSM",
+            action: "Thiết lập ngưỡng đơn hàng tối thiểu (Minimum Order Value - MOV) cho xe giao lạnh để bảo vệ Cost-to-Serve.",
+          },
+          {
+            role: "SS / NVBH",
+            action: "Ưu tiên kích hoạt lại (Win-back) nhóm điểm bán Tier A/B vừa ngưng mua trong 45 ngày gần nhất trước khi đi tìm điểm mới.",
+          },
         ],
       },
     ],
   },
   6: {
     sessionNumber: 6,
-    sessionTitle: "Precision RGM & Trade Promotion ROI Modeling",
-    durationLabel: "3 giờ • Chuẩn McKinsey Precision RGM & Econometrics",
+    sessionTitle: "Precision RGM & Trade Promotion ROI (Vietnam GT/MT Mechanics)",
+    durationLabel: "3 giờ • 6 Slide Thực chiến Ngành Thực phẩm VN",
     slides: [
       {
-        tag: "Slide 1/5 • Nền tảng Khoa học FMCG",
-        frameworkRef: "McKinsey Precision RGM • Price Waterfall",
-        title: "Sự thật từ McKinsey: 50–60% Trade Promotion trong FMCG bị lỗ",
+        tag: "Slide 1/6 • Thực tế Ngành Thực phẩm VN",
+        frameworkRef: "McKinsey Precision RGM • GT vs MT Pass-Through Rate",
+        title: "Nghịch lý Khuyến mãi Việt Nam: Hãng mất 15% biên nhưng Người mua không thấy giảm giá",
         subtitle:
-          "Trade spend thường là khoản chi lớn thứ 2 trên P&L (chiếm tới 15–20% doanh thu gộp). Nếu chỉ nhìn tổng doanh số tăng trong tuần khuyến mãi, doanh nghiệp rất dễ tự lừa dối mình.",
+          "Theo McKinsey, 50–60% chương trình Trade Promotion trong FMCG bị lỗ. Tại Việt Nam, tỷ lệ thất thoát còn cao hơn vì sự đứt gãy giữa chiết khấu cho điểm bán và giá đến tay người tiêu dùng.",
         bullets: [
-          "Chỉ đo lường trên Doanh số tăng thêm ròng (Net Incremental Volume), KHÔNG đo trên tổng doanh số trong kỳ khuyến mãi.",
-          "Price Waterfall: Phải trừ đủ chiết khấu hóa đơn (Off-invoice), hỗ trợ trưng bày (Display allowance), phí niêm yết, hàng tặng và chi phí logistics phát sinh.",
-          "Mục tiêu chiến lược: Khuyến mãi tốt phải tuyển được người mua mới (New Penetration) hoặc tăng tần suất dùng, không phải tài trợ cho khách hàng trung thành tích trữ giá rẻ (Pantry Loading).",
+          "Pass-through Rate ở kênh GT rất thấp (< 30%): Khi bạn chạy 'Chiết khấu hóa đơn 12% cho chủ tiệm tạp hóa', 70% chủ tiệm sẽ giữ lại 12% đó bỏ túi và vẫn bán cho người tiêu dùng ở nguyên giá cũ! Sản lượng bán ra hầu như không tăng.",
+          "Ở kênh MT (Siêu thị): Khuyến mãi giảm giá sâu liên tục tạo ra nhóm 'Promo-hunters' — người tiêu dùng chỉ chờ đến cuối tuần giảm giá mới mua tích trữ vào tủ lạnh gia đình (Pantry Loading), dẫn đến tuần sau doanh số rơi tự do.",
+          "Do đó, cơ chế khuyến mãi phải được thiết kế để ép buộc lợi ích chạm tới người tiêu dùng cuối (Consumer Pull) hoặc gắn điều kiện trưng bày/số lượng rõ ràng.",
         ],
       },
       {
-        tag: "Slide 2/5 • Mô hình Kinh tế lượng Khuyến mãi",
-        frameworkRef: "Baseline Decomposition & Price Elasticity (PED)",
-        title: "Phân rã Baseline, Cannibalization, Post-Promo Dip & Độ co giãn giá",
-        subtitle: "Công thức tính Net-Net ROI chuẩn cho mọi chương trình Trade Promotion.",
+        tag: "Slide 2/6 • Mô hình Khoa học & Công thức",
+        frameworkRef: "Baseline Econometric Decomposition • Price Elasticity (PED)",
+        title: "Phân rã Baseline, Cannibalization, Post-Promo Dip & Price Elasticity",
+        subtitle: "Tính Net-Net ROI thực chất thay vì nhìn doanh số gộp (Gross Uplift).",
         formulaBox: {
-          label: "Net Incremental & Price Elasticity of Demand (PED)",
-          formula: "Net Incremental = (Promo − Baseline) − Cannibalization − Post-Promo Dip  |  PED = %ΔQ / %ΔP",
-          benchmark: "ROI ròng > 0% mới có lãi • Nếu |PED| < 1.0 (cầu ít co giãn): Tuyệt đối hạn chế giảm giá trực tiếp (Price-off)",
+          label: "Net Incremental & Price Elasticity (PED)",
+          formula: "Net Inc = (Promo − Base) − Cannibalization − Post-Promo Dip  |  PED = %ΔQ / %ΔP",
+          benchmark: "Net ROI > 0% mới hòa vốn • Nếu |PED| < 1.0 (cầu ít co giãn, VD: Kimchi gia đình đã quen dùng): Cấm giảm giá trực tiếp, hãy dùng Bundle/Tặng kèm",
         },
         bullets: [
-          "Baseline Volume: Đường cầu tự nhiên nếu không có khuyến mãi (ước lượng từ 4–8 tuần bình thường có điều chỉnh mùa vụ).",
-          "Post-Promo Dip (Hố sụt sau khuyến mãi): Khách hàng mua trữ hàng tuần này nên 2–3 tuần sau không mua lại — phải trừ phần hụt này khỏi hiệu quả chiến dịch.",
+          "Price Waterfall: Phải cộng đủ chi phí chiết khấu hóa đơn, hàng tặng (Free goods tính theo giá vốn + vận chuyển), phí đầu kệ MT (Display fee) và công PG sampling.",
+          "Halo Effect (Hiệu ứng lan tỏa): Một chương trình thành công thực sự là khi khuyến mãi Bibigo Mandu kéo theo khách mua thêm Kimchi hoặc Nước chấm mà không cần giảm giá Kimchi.",
         ],
       },
       {
-        tag: "Slide 3/5 • Case Study Mô phỏng P&L Khuyến mãi",
-        frameworkRef: "CJ Foods VN • Post-Evaluation Hai Cơ chế Promo",
-        title: "Vì sao giảm giá 15% lại lỗ -46% ROI dù doanh số tăng +30%?",
-        subtitle: "So sánh trực diện Price-off vs Bonus Pack + Display trên cùng mức Baseline 400 triệu.",
+        tag: "Slide 3/6 • Insight Ngầm Thị Trường VN",
+        frameworkRef: "Promo Mechanics & Channel Conflict",
+        title: "So sánh hiệu quả thực tế các cơ chế Trade Promo tại Việt Nam",
+        subtitle: "Không phải cơ chế nào cũng phù hợp với hàng đông lạnh và hàng khô.",
+        bullets: [
+          "1. Banded Pack / On-pack Gift (Mua 2 gói Mandu tặng 1 gói nhỏ hoặc chén/túi giữ nhiệt): Pass-through 100% tới tay người mua, không phá giá niêm yết trên thị trường, rất mạnh ở cả MT và GT.",
+          "2. Tích lũy doanh số có điều kiện (Conditional Rebate): Chỉ thưởng khi NPP/Cửa hàng đạt đủ 2 điều kiện: Tăng trưởng +15% VÀ duy trì đủ 100% Core MSL (tránh việc NPP chỉ ôm 1 SKU bán chạy nhất).",
+          "3. Tránh 'Chênh giá giữa MT và GT': Nếu siêu thị bán giảm giá 25% quá lâu, các chủ tiệm tạp hóa nhỏ và quán ăn vặt sẽ ra thẳng siêu thị gom hàng về bán lại → làm tê liệt hệ thống phân phối NPP GT.",
+        ],
+      },
+      {
+        tag: "Slide 4/6 • Case Study Số Liệu CJ Foods VN",
+        frameworkRef: "RGM Post-Evaluation Comparison",
+        title: "So sánh P&L: Giảm giá 15% (Lỗ -66% ROI) vs Bundle + Display (+21% ROI)",
+        subtitle: "Cùng một mức Baseline 400 triệu VND/tháng trên nhóm sản phẩm CJ.",
         table: {
-          headers: ["Chỉ tiêu P&L (Triệu VND)", "CT A: Giảm giá 15% (Price-off)", "CT B: Mua 2 Tặng 1 + Display", "Phân tích RGM"],
+          headers: ["Chỉ tiêu P&L (Triệu VND)", "CT A: Price-off 15% (GT/MT)", "CT B: Combo 2 Tặng 1 + Display", "Bài học RGM"],
           rows: [
-            ["Baseline / Promo Sales", "400 / 520 (+30% Gross)", "400 / 620 (+55% Gross)", "CT B tạo độ nâng (Lift) cao hơn"],
-            ["Trừ Cannibalization & Post-Dip", "-45 tr (Tích trữ & ăn thịt)", "-20 tr (Chủ yếu khách mới)", "Price-off bị Pantry Loading nặng"],
-            ["Net Incremental Sales", "75 triệu (thực tăng)", "200 triệu (thực tăng)", "Chênh lệch thực chất 2.67x"],
-            ["Lợi nhuận gộp tăng thêm (35%)", "26.3 triệu", "70.0 triệu", "CT A không đủ bù chi phí chiết khấu"],
-            ["Tổng Chi phí KM & Net ROI", "Chi phí 78 tr → ROI = -66%", "Chi phí 58 tr → ROI = +21%", "Loại bỏ Price-off, nhân rộng CT B"],
+            ["Promo Sales (Gross)", "520 (+30% Gross Lift)", "620 (+55% Gross Lift)", "Combo kích thích mua thêm đơn vị"],
+            ["Trừ Cannibalization & Dip", "-45 tr (Tích trữ & ăn thịt)", "-20 tr (Chủ yếu tuyển khách mới)", "Price-off bị Pantry Loading nặng"],
+            ["Net Incremental Sales", "75 triệu (thực tăng)", "200 triệu (thực tăng)", "Thực tăng của CT B gấp 2.67x"],
+            ["Lợi nhuận gộp tăng thêm (35%)", "26.3 triệu", "70.0 triệu", "CT A không đủ bù chi phí KM"],
+            ["Chi phí KM & Net ROI", "Chi phí 78 tr → ROI = -66%", "Chi phí 58 tr → ROI = +21%", "Loại bỏ Price-off, chuẩn hóa Combo"],
           ],
         },
       },
       {
-        tag: "Slide 4/5 • Xây dựng Lịch Khuyến mãi Zero-Based",
-        frameworkRef: "McKinsey Zero-Based Trade Calendar",
-        title: "Chuyển từ 'Copy-Paste lịch năm ngoái' sang Zero-Based RGM",
-        subtitle: "4 nguyên tắc kỷ luật cho Trade Marketing & KAM khi duyệt ngân sách.",
-        bullets: [
-          "Loại bỏ các chương trình lặp lại theo thói quen có ROI âm liên tiếp 2 kỳ (Value Destroyers).",
-          "Ưu tiên cơ chế điều kiện (Conditional Trade Spend): Chỉ trả thưởng/chiết khấu khi điểm bán đạt đúng chuẩn trưng bày hoặc mở thêm SKU MSL.",
-          "Kiểm soát chênh lệch giá giữa các kênh (Channel Price Conflict) để ngăn hàng giá rẻ từ MT/Đại lý tràn sang phá giá kênh GT.",
-          "Bắt buộc lập Post-Evaluation trong vòng 14 ngày sau khi kết thúc chương trình.",
-        ],
+        tag: "Slide 5/6 • Tình huống Phản biện Thực chiến",
+        frameworkRef: "Promo Approval Dilemma",
+        title: "Tình huống: KAM xin duyệt giảm giá sốc 25% cuối tuần tại chuỗi siêu thị lớn",
+        subtitle: "Quyết định cân bằng giữa áp lực doanh số của chuỗi MT và biên lợi nhuận công ty.",
+        dilemma: {
+          scenario:
+            "KAM đề xuất tham gia 'Super Weekend' giảm giá 25% cho Bibigo Mandu 350g (biên lợi nhuận gộp 34%) tại một chuỗi MT lớn, kèm phí trưng bày đầu kệ 120 triệu, cam kết tăng doanh số tuần gấp đôi.",
+          wrongMove:
+            "Duyệt ngay vì thấy doanh số tuần tăng gấp đôi (+100%). Sau khi trừ 25% giảm giá (trên toàn bộ cả Baseline đáng lẽ bán được nguyên giá) + 120tr phí kệ + Post-promo dip 2 tuần sau, chương trình lỗ ròng hơn 200 triệu.",
+          rightMove:
+            "Đàm phán đổi cơ chế: Chỉ giảm giá nhẹ 10% khi mua Combo 2 gói (Mandu + Kimchi) hoặc tặng quà/sampling tại điểm bán để tăng tỷ lệ dùng thử (Trial) từ khách hàng mới, đồng thời giới hạn ngân sách cố định và đo Net ROI sau 21 ngày.",
+        },
       },
       {
-        tag: "Slide 5/5 • Tổng kết & Thực hành",
-        frameworkRef: "Pre-Evaluation & Post-Evaluation",
-        title: "Thực hành tính Uplift % & Promotion ROI",
-        subtitle: "Kiểm tra tính khả thi tài chính trước khi trình ký ngân sách khuyến mãi.",
-        bullets: [
-          "1. Tải 06_Trade_Promo_ROI_Template_CJ.csv để xem bảng tính ROI đầy đủ các kịch bản.",
-          "2. Mở tab 'Thực hành Lab' để tính nhanh Uplift % và Net ROI.",
+        tag: "Slide 6/6 • Playbook Hành động theo Vai trò",
+        frameworkRef: "Zero-Based Trade Calendar",
+        title: "Kỷ luật Pre-Evaluation & Post-Evaluation cho mọi Trade Promo",
+        subtitle: "Không có bảng tính ROI dự kiến → Không duyệt ngân sách.",
+        roleActions: [
+          {
+            role: "Trade Marketing",
+            action: "Chấm điểm toàn bộ lịch khuyến mãi năm ngoái (ROI Leaderboard); cắt bỏ ít nhất 30% chương trình có ROI âm (Value Destroyers).",
+          },
+          {
+            role: "KAM",
+            action: "Kiểm soát chênh lệch giá Promo MT so với giá sỉ GT tối đa không quá 8–10% để chặn đứng hiện tượng gom hàng siêu thị.",
+          },
+          {
+            role: "ASM / SS",
+            action: "Giám sát chặt việc trưng bày và quà tặng tại điểm bán GT đảm bảo quà/ưu đãi đến đúng tay Shopper.",
+          },
         ],
       },
     ],
   },
   7: {
     sessionNumber: 7,
-    sessionTitle: "Performance Decomposition & Variance Bridge",
-    durationLabel: "3 giờ • Chuẩn Kantar Panel & McKinsey Variance Bridge",
+    sessionTitle: "Performance Decomposition & Variance Bridge (Kantar + DMS)",
+    durationLabel: "3 giờ • 6 Slide Thực chiến Ngành Thực phẩm VN",
     slides: [
       {
-        tag: "Slide 1/5 • Nền tảng Khoa học FMCG",
-        frameworkRef: "Kantar Worldpanel Decomposition • Commercial Revenue Tree",
-        title: "Phân tách Nguyên nhân Gốc: Brand Pull vs Execution Push",
+        tag: "Slide 1/6 • Thực tế Ngành Thực phẩm VN",
+        frameworkRef: "Kantar Worldpanel + DMS Bridge",
+        title: "Phân biệt Suy giảm do 'Thương hiệu yếu' vs 'Thực thi Sales yếu'",
         subtitle:
-          "Báo cáo (Reporting) chỉ mô tả quá khứ; Phân tích (Analysis) cô lập chính xác biến số nào gây ra biến động doanh số để giao đúng việc cho đúng bộ phận.",
+          "Khi doanh số một vùng giảm -15%, Sales thường đổ lỗi cho 'Thị trường chậm / đối thủ giảm giá', còn Marketing lại đổ lỗi cho 'Sales không đi mở điểm bán'. Phân rã dữ liệu sẽ chấm dứt tranh cãi cảm tính.",
         bullets: [
-          "Góc nhìn Consumer (Kantar Panel): Revenue = Penetration (Số hộ mua) × Frequency (Số lần mua/năm) × Volume per Trip (Lượng mua/lần) × Average Price.",
-          "Góc nhìn RTM / Sales (DMS): Revenue = Active Outlets (AO) × Call Strike Rate (Tỷ lệ đơn thành công) × Drop Size (Giá trị/đơn).",
-          "Kết nối 2 góc nhìn: Nếu Penetration giảm → Vấn đề Brand/Media/Giá; Nếu AO hoặc Drop Size giảm → Vấn đề tuyến Sales/OOS/MSL.",
+          "Tách 2 lớp dữ liệu: Lớp Consumer (Kantar Panel: Penetration × Frequency × Volume/Trip) trả lời 'Người tiêu dùng có đang bỏ rơi nhãn hiệu mình không?'. Lớp RTM (DMS: AO × Strike Rate × Drop Size) trả lời 'Hệ thống phân phối có đang đưa hàng tới đúng điểm bán không?'.",
+          "Ví dụ thực tế: Nếu Kantar báo Penetration vẫn tăng nhưng DMS báo AO giảm → Marketing đang làm tốt kéo cầu, nhưng đội Sales/NPP đang để đứt gãy độ phủ hoặc OOS.",
+          "Ngược lại, nếu AO và OSA đều ≥ 95% nhưng Drop Size & Repeat Purchase giảm → Sản phẩm đang gặp vấn đề về giá bán, khẩu vị hoặc áp lực cạnh tranh trực tiếp trên kệ.",
         ],
       },
       {
-        tag: "Slide 2/5 • Mô hình Thác nước (Variance Bridge)",
-        frameworkRef: "Price – Volume – Mix – Distribution Decomposition",
-        title: "Phân rã chênh lệch doanh số bằng Revenue Variance Bridge",
-        subtitle: "Lượng hóa đóng góp bằng tiền của từng yếu tố thay vì nhận xét định tính.",
+        tag: "Slide 2/6 • Mô hình Khoa học & Công thức",
+        frameworkRef: "Revenue Variance Bridge (Price – Volume – Mix – Distribution)",
+        title: "Mô hình Cầu nối Biến động Doanh số (Revenue Variance Bridge)",
+        subtitle: "Quy đổi từng % thay đổi của biến số vận hành thành giá trị tiền (VND) cụ thể.",
         formulaBox: {
-          label: "Revenue Variance Decomposition",
-          formula: "ΔRevenue = ΔDistribution (AO) + ΔFrequency + ΔDrop Size (Mix & Volume) + ΔNet Price",
-          benchmark: "Mọi biến động > ±5% so với Baseline/Target phải được bóc tách xuống cấp Top 20% NPP/SKU (Quy luật Pareto)",
+          label: "Commercial Revenue Tree & Variance Bridge",
+          formula: "ΔRevenue = ΔDistribution (AO) + ΔFrequency (Call Strike) + ΔDrop Size (Mix/Vol) + ΔNet Price",
+          benchmark: "Quy tắc Pareto 80/20: Luôn khoanh vùng chính xác 1–2 biến số và Top 10–15 NPP/SKU đóng góp ≥ 70% mức chênh lệch",
         },
         bullets: [
-          "Price Effect: Do tăng/giảm giá bán hoặc thay đổi tỷ lệ chiết khấu.",
-          "Mix Effect: Do tỷ trọng bán dịch chuyển giữa SKU biên cao (Bibigo) và SKU biên thấp, hoặc giữa gói nhỏ và gói lớn.",
-          "Volume / Distribution Effect: Do mất điểm bán (Churn) hoặc OOS tại các điểm bán trọng yếu.",
+          "Mix Effect (Tác động cơ cấu): Ngay cả khi tổng số gói bán ra không đổi, nếu khách chuyển từ Bibigo Mandu (giá cao) sang Mì gói/hàng giá thấp hơn, doanh thu và biên lợi nhuận vẫn sụt giảm.",
+          "Cohort Analysis (Phân tích nhóm điểm bán): Tách doanh số từ Điểm bán cũ (Same-Store Sales Growth - SSSG) và Điểm bán mới mở để biết tăng trưởng có thực chất hay không.",
         ],
       },
       {
-        tag: "Slide 3/5 • Case Study Business Review",
-        frameworkRef: "CJ Foods VN • Giải mã mức hụt -840 triệu ở Vùng B",
-        title: "Truy vết nguyên nhân doanh số Vùng B giảm -16.8% MoM",
-        subtitle: "Tác động thực tế của từng nhánh trên Cây Logic Doanh thu.",
+        tag: "Slide 3/6 • Insight Ngầm Thị Trường VN",
+        frameworkRef: "Diagnostic Traps",
+        title: "3 ảo giác số liệu khi làm Business Review hàng tháng",
+        subtitle: "Những con số trung bình (Average) che giấu sự thật ngoài thị trường.",
+        bullets: [
+          "1. Ảo giác 'Trung bình cộng vùng': Vùng A tăng +20% bù cho Vùng B giảm -20% khiến tổng công ty nhìn vẫn 'phẳng 0%' — nếu không phân rã (Drill-down) theo tỉnh/NPP, bạn sẽ bỏ lỡ cuộc khủng hoảng đang âm ỉ ở Vùng B.",
+          "2. Ảo giác 'Same-Store Sales âm nhưng Tổng doanh số tăng': Nhờ mở mới ồ ạt điểm bán, tổng số vẫn tăng +8%, nhưng các cửa hàng cũ lại đang giảm -12% (dấu hiệu mất sức hút hoặc đối thủ đang chiếm tủ đông).",
+          "3. Đọc số chưa điều chỉnh ngày bán hàng (Trading Days): Tháng 28 ngày vs 31 ngày hoặc tháng có Tết Âm lịch lệch lịch dương luôn tạo độ lệch ±10–15% nếu không quy về 'Sales per Trading Day'.",
+        ],
+      },
+      {
+        tag: "Slide 4/6 • Case Study Số Liệu CJ Foods VN",
+        frameworkRef: "Vùng B Variance Bridge (-840 triệu MoM)",
+        title: "Giải mã chính xác Vùng B hụt -840 triệu (-16.8% MoM) do đâu?",
+        subtitle: "Đóng góp bằng tiền của từng nhánh trên Cây Logic Doanh thu.",
         table: {
-          headers: ["Thành phần phân rã", "Kỳ trước", "Kỳ này", "Biến động %", "Đóng góp vào ΔDoanh số", "Bộ phận chịu trách nhiệm"],
+          headers: ["Nhánh phân rã", "Kỳ trước", "Kỳ này", "Thay đổi %", "Đóng góp vào -840tr", "Nguyên nhân gốc thực tế"],
           rows: [
-            ["Active Outlets (AO)", "1,000 CH", "980 CH", "-2.0%", "-100 triệu (12% mức giảm)", "SS — Rà soát 20 CH ngưng mua"],
-            ["Frequency (Đơn/tháng)", "2.50 lần", "2.40 lần", "-4.0%", "-196 triệu (23% mức giảm)", "NVBH — Siết kỷ luật đi tuyến"],
-            ["Drop Size (Triệu/đơn)", "2.00 tr", "1.77 tr", "-11.5%", "-544 triệu (65% mức giảm)", "Trade & ASM — Mất SKU gói lớn & OOS"],
-            ["Tổng Doanh số", "5.00 tỷ", "4.16 tỷ", "-16.8%", "-840 triệu (100%)", "Tập trung 65% nguồn lực vào Drop Size"],
+            ["Active Outlets (AO)", "1,000 CH", "980 CH", "-2.0%", "-100 triệu (12%)", "20 CH tạm ngưng (không phải lỗi chính)"],
+            ["Frequency (Đơn/tháng)", "2.50 lần", "2.40 lần", "-4.0%", "-196 triệu (23%)", "Tuyến ngoại thành đi chậm lịch 2 ngày"],
+            ["Drop Size (Triệu/đơn)", "2.00 tr", "1.77 tr", "-11.5%", "-544 triệu (65%)", "NGUYÊN NHÂN CHÍNH: OOS Mandu 350g & mất đơn gói lớn"],
+            ["Tổng Doanh số Vùng B", "5.00 tỷ", "4.16 tỷ", "-16.8%", "-840 triệu (100%)", "Dồn 65% lực xử lý OOS & đẩy Combo tăng Drop Size"],
           ],
         },
       },
       {
-        tag: "Slide 4/5 • Kiến trúc Hệ thống Báo cáo",
-        frameworkRef: "Decision-Driven Report Hierarchy",
-        title: "Thiết kế Report Hierarchy theo Chu kỳ Ra quyết định",
-        subtitle: "Tránh tình trạng gửi một file Excel 50 cột cho tất cả các cấp.",
-        bullets: [
-          "Daily Tactical (NVBH / SS): Cảnh báo nóng điểm bán sắp rời bỏ (Churn Risk), OOS tại Tier A, tỷ lệ viếng thăm tuyến.",
-          "Weekly Operational (ASM / Trade): Stock Days NPP, tiến độ Execution Compliance, theo dõi Burn Rate ngân sách Promo.",
-          "Monthly Strategic (RSM / Commercial Director - MBR): Variance Bridge vs Plan/LY, Category Share, Net Promo ROI và Action Plan bù số.",
-        ],
+        tag: "Slide 5/6 • Tình huống Phản biện Thực chiến",
+        frameworkRef: "Diagnostic Dilemma",
+        title: "Tình huống: Tổng doanh số khu vực đạt 102% Target nhưng Lợi nhuận gộp hụt -8%",
+        subtitle: "Nhận diện tác động của Mix Effect khi Sales chạy số lượng bằng SKU biên thấp.",
+        dilemma: {
+          scenario:
+            "Cuối tháng, ASM báo cáo hoàn thành xuất sắc 102% Target doanh thu. Tuy nhiên phòng Tài chính báo biên lợi nhuận gộp vùng giảm từ 35% xuống còn 27% (-8 điểm %).",
+          wrongMove:
+            "Khen thưởng theo doanh thu thuần mà không kiểm tra cơ cấu sản phẩm (Product Mix) và mức độ sử dụng chiết khấu.",
+          rightMove:
+            "Dùng Mix-Price Variance Bridge: Phát hiện Sales dồn toàn lực bán hàng khuyến mãi giá rẻ/hàng khô biên thấp để đủ số doanh thu, trong khi các SKU chủ lực biên cao (Bibigo Mandu, Kimchi) lại bị hụt -18% do thiếu hàng. Điều chỉnh lại KPI kết hợp Target Doanh thu + Tỷ trọng Core MSL.",
+        },
       },
       {
-        tag: "Slide 5/5 • Tổng kết & Thực hành",
-        frameworkRef: "What Happened → Why → What's Next",
-        title: "Thực hành phân rã Cây Logic Doanh thu",
-        subtitle: "Tìm đúng driver chiếm 65–80% biến động doanh số.",
-        bullets: [
-          "1. Tải 07_Performance_Logic_Tree_CJ.csv để xem cấu trúc bảng phân rã variance.",
-          "2. Chuyển sang tab 'Thực hành Lab' để chạy mô phỏng Logic Tree.",
+        tag: "Slide 6/6 • Playbook Hành động theo Vai trò",
+        frameworkRef: "Decision-Driven Reporting",
+        title: "Cấu trúc Báo cáo 3 tầng (Daily – Weekly – Monthly)",
+        subtitle: "Đúng thông tin, đúng thời điểm, đúng cấp ra quyết định.",
+        roleActions: [
+          {
+            role: "SS / NVBH (Hằng ngày)",
+            action: "Theo dõi Strike Rate, OOS tại Top 20% điểm bán Tier A và danh sách cửa hàng có nguy cơ ngưng mua.",
+          },
+          {
+            role: "Trade / ASM (Hằng tuần)",
+            action: "Đọc Variance Bridge theo Top 10 NPP để can thiệp ngay vào biến số (AO, Frequency, hoặc Drop Size) đang giảm > 5%.",
+          },
+          {
+            role: "RSM / Management (MBR)",
+            action: "Review Same-Store Sales Growth (SSSG), Product Mix Margin và Net Promo ROI để điều chỉnh ngân sách tháng tới.",
+          },
         ],
       },
     ],
   },
   8: {
     sessionNumber: 8,
-    sessionTitle: "Executive Data Storytelling (Minto Pyramid & SCQA)",
-    durationLabel: "3 giờ • Chuẩn McKinsey Minto Pyramid Principle",
+    sessionTitle: "Executive Data Storytelling (Minto Pyramid & MBR Decisions)",
+    durationLabel: "3 giờ • 6 Slide Thực chiến Ngành Thực phẩm VN",
     slides: [
       {
-        tag: "Slide 1/5 • Nền tảng Khoa học Giao tiếp Quản trị",
-        frameworkRef: "Barbara Minto Pyramid Principle • Cognitive Load Theory",
-        title: "Nguyên lý Kim tự tháp Minto: Answer-First cho Lãnh đạo",
+        tag: "Slide 1/6 • Thực tế Phòng họp Ban Giám đốc",
+        frameworkRef: "Barbara Minto Pyramid Principle • Cognitive Load",
+        title: "Tại sao 80% Slide Báo cáo Trade bị sếp ngắt lời chỉ sau 2 phút?",
         subtitle:
-          "Lãnh đạo cấp cao (RSM, Director, Channel Owner) ra quyết định dưới áp lực thời gian. Cách trình bày 'kể lể quy trình từ đầu đến cuối' làm tăng tải nhận thức (Cognitive Load) và đánh mất sự tập trung.",
+          "Trong buổi họp Monthly Business Review (MBR), Commercial Director và RSM phải nghe báo cáo của nhiều vùng/kênh liên tiếp. Nếu bạn trình bày theo kiểu 'kể lại quá trình bạn phân tích Excel như thế nào', người nghe sẽ mất kiên nhẫn trước khi tới được kết luận.",
         bullets: [
-          "Top-Down Communication (Answer-First): Đưa Kết luận & Đề xuất hành động lên ngay Slide đầu tiên và ngay trên Tiêu đề (Action Title), sau đó mới chứng minh bằng các nhánh dữ liệu MECE.",
-          "Nguyên tắc MECE (Mutually Exclusive, Collectively Exhaustive): Các luận điểm bổ trợ không chồng chéo lên nhau và bao quát trọn vẹn vấn đề.",
-          "Khung SCQA: Situation (Bối cảnh chung đồng thuận) → Complication (Điểm nghẽn/Rủi ro) → Question (Câu hỏi quản trị) → Answer (Đề xuất cụ thể).",
+          "Answer-First (Minto Pyramid): Đặt Kết luận & Đề xuất Quyết định (Decision Ask) lên ngay Slide đầu tiên và ngay trên Tiêu đề Slide (Action Title). Dữ liệu chi tiết chỉ là phần chứng minh bên dưới.",
+          "Nguyên tắc MECE (Mutually Exclusive, Collectively Exhaustive): Chia vấn đề thành các nhánh không trùng lặp và đủ ý (VD: Doanh số = GT + MT + B2B; hoặc = AO × Frequency × Drop Size).",
+          "Khung SCQA: Situation (Bối cảnh chung) → Complication (Rủi ro/Khoảng trống định lượng) → Question (Câu hỏi hành động) → Answer (Đề xuất ngân sách & KPI cam kết).",
         ],
       },
       {
-        tag: "Slide 2/5 • Kiến trúc Slide & Trực quan hóa",
-        frameworkRef: "Pre-attentive Attributes & Visual Encoding",
-        title: "Thiết kế Slide Chuẩn Executive: Action Title + Pre-attentive Visual",
-        subtitle: "Biến dữ liệu phức tạp thành thông điệp nhìn hiểu trong 5 giây.",
+        tag: "Slide 2/6 • Kiến trúc Slide Chuẩn Executive",
+        frameworkRef: "Pre-attentive Visual Encoding",
+        title: "Công thức 3 phần của 1 Slide Chuẩn McKinsey / RGM",
+        subtitle: "Thiết kế để người xem nắm trọn thông điệp chỉ trong 5 giây liếc mắt.",
         formulaBox: {
-          label: "Quy tắc 3 thành phần của 1 Executive Slide",
-          formula: "1 Action Title (Kết luận định lượng) + 1 Biểu đồ đúng loại (Pre-attentive Highlight) + 1 Callout Action",
-          benchmark: "Không dùng Pie Chart > 4 phần • Dùng Waterfall cho Variance Bridge • Dùng màu xám cho nền, màu nhấn cho điểm bất thường",
+          label: "Cấu trúc 1 Slide Ra Quyết Định",
+          formula: "1 Action Title (Kết luận + Số liệu) + 1 Biểu đồ đúng ngữ cảnh (Pre-attentive Color) + 1 Hộp Action (Ai làm gì, khi nào)",
+          benchmark: "Waterfall Chart cho Variance Bridge • Scatter Plot cho ND% vs ACV% • Tuyệt đối bỏ Pie Chart > 4 lát cắt và bảng số dày đặc chữ 9pt",
         },
         bullets: [
-          "Waterfall Chart: Tốt nhất để giải thích cầu nối từ Target đến Actual (Variance Bridge).",
-          "Scatter / Quadrant Matrix: Tốt nhất để phân nhóm NPP/SKU (VD: Velocity vs Margin, ND% vs ACV%).",
+          "Pre-attentive Attributes: Dùng màu xám nhạt cho tất cả các cột bình thường, chỉ tô màu Xanh CJ (điểm sáng) hoặc Đỏ/Cam (điểm cảnh báo) vào đúng 1–2 cột cần sếp ra quyết định.",
+          "Tiêu đề Slide KHÔNG bao giờ là danh từ ('Báo cáo Sell-out Q3'); tiêu đề phải là một câu nhận định đầy đủ chủ ngữ - vị ngữ - con số.",
         ],
       },
       {
-        tag: "Slide 3/5 • Case Study Chuyển đổi Slide MBR",
-        frameworkRef: "CJ Foods VN • Before vs After Executive Review",
-        title: "Nâng cấp Slide Báo cáo từ 'Xuất Excel' lên 'Ra Quyết định'",
-        subtitle: "So sánh trực tiếp cách trình bày cho buổi họp Monthly Business Review (MBR).",
+        tag: "Slide 3/6 • Insight Ngầm Khi Trình bày Lãnh đạo",
+        frameworkRef: "Executive Persuasion & Ownership",
+        title: "3 điểm trừ khiến Đề xuất Ngân sách Trade bị trả về sửa lại",
+        subtitle: "Những câu hỏi chắc chắn sẽ bị Ban Giám đốc chất vấn trong phòng họp MBR.",
+        bullets: [
+          "1. 'Vậy cuối cùng em muốn anh duyệt bao nhiêu tiền và thu về bao nhiêu?': Nêu vấn đề rất hay nhưng phần cuối lại thiếu con số ngân sách xin cấp, Net ROI dự kiến và cam kết KPI sau 14–30 ngày.",
+          "2. 'Đổ lỗi một chiều không có phương án tự chủ': Chỉ báo cáo 'Do đối thủ giảm giá nên mình hụt số' mà không đưa ra phương án phản công trong khả năng kiểm soát của vùng.",
+          "3. 'Dùng số liệu chưa đối khớp với Tài chính/ERP': Slide Trade lấy số thô chưa trừ trả hàng, lệch 5% so với số P&L của Finance → mất hoàn toàn độ tin cậy cho toàn bộ bài trình bày.",
+        ],
+      },
+      {
+        tag: "Slide 4/6 • Case Study Chuyển đổi Slide MBR",
+        frameworkRef: "CJ Foods VN • Before vs After",
+        title: "So sánh trực tiếp Slide kiểu cũ vs Slide Chuẩn Executive",
+        subtitle: "Chuyển đổi báo cáo tình hình Bibigo Quý 3 cho cuộc họp Ban Giám đốc.",
         table: {
-          headers: ["Thành phần", "Slide truyền thống (Kém hiệu quả)", "Slide Chuẩn Minto / RGM (Thuyết phục)"],
+          headers: ["Thành phần Slide", "Cách làm cũ (Bị ngắt lời)", "Chuẩn Minto / RGM (Được duyệt ngay)"],
           rows: [
-            ["Action Title", "Báo cáo tình hình bán hàng Bibigo Quý 3", "Bibigo Q3 hụt 12% Plan (-2.1 tỷ) do tắc tồn kho 38 ngày ở 12 NPP Miền Bắc — Đề xuất gói Pull 250tr"],
-            ["Visual", "Bảng 12 cột x 25 dòng cỡ chữ 9pt", "Waterfall Bridge chỉ rõ 65% mức hụt đến từ Drop Size + Khoanh đỏ 12 NPP trọng điểm"],
-            ["Decision Ask", "Không rõ cần sếp duyệt gì", "Xin duyệt chuyển 250tr ngân sách Sell-in sang Combo Pull để thu hồi 1.8 tỷ trong 14 ngày"],
+            ["Action Title", "Báo cáo doanh số Bibigo Quý 3 tại Miền Bắc", "Bibigo MB hụt 12% Plan (-2.1 tỷ) do tồn 38 ngày ở 12 NPP — Xin chuyển 250tr sang Pull Sell-out"],
+            ["Visual chính", "Bảng Excel 14 cột x 25 dòng số nhỏ li ti", "Waterfall Bridge chỉ rõ 65% mức hụt do Drop Size + Biểu đồ tô đỏ 12 NPP tồn > 30 ngày"],
+            ["Decision Ask", "Ghi chung: 'Cần đẩy mạnh bán hàng tháng tới'", "Duyệt 250tr Combo Mandu+Kimchi (Net ROI +22%) để hạ tồn về 20 ngày & thu 1.8 tỷ trong 14 ngày"],
           ],
         },
       },
       {
-        tag: "Slide 4/5 • Ma trận Ưu tiên Hành động",
-        frameworkRef: "Impact vs Feasibility Decision Matrix",
-        title: "Đóng gói Đề xuất bằng Ma trận Tác động Tài chính × Khả thi",
-        subtitle: "Giúp Management phê duyệt ngay tại phòng họp.",
-        bullets: [
-          "Quick Wins (Tác động P&L cao / Triển khai < 14 ngày): Khôi phục OSA tại Top 20% cửa hàng Tier A, tái phân bổ tồn kho giữa các NPP cùng vùng.",
-          "Strategic Bets (Tác động cao / Cần đầu tư 1–3 tháng): Mở rộng mạng lưới tủ đông ở vùng có FSI < 80, tái thiết kế gói Combo theo CEPs.",
-          "Luôn gắn mỗi đề xuất với 3 thông số: Ngân sách cần xin – KPI cam kết (có thời hạn) – Người chịu trách nhiệm chính (Owner).",
-        ],
+        tag: "Slide 5/6 • Tình huống Phản biện Thực chiến",
+        frameworkRef: "Executive Q&A Handling",
+        title: "Tình huống: Bạn chỉ có đúng 3 phút trình bày trước Tổng Giám đốc",
+        subtitle: "Cách cấu trúc phần mở đầu SCQA để nắm quyền kiểm soát cuộc họp.",
+        dilemma: {
+          scenario:
+            "Lịch họp MBR bị trễ giờ, Ban Giám đốc yêu cầu bạn tóm tắt toàn bộ phần phân tích 20 trang của vùng trong 3 phút để chốt ngân sách Quý 4.",
+          wrongMove:
+            "Lướt vội từ Slide 1 đến Slide 15 (bối cảnh thị trường, số liệu từng tuần) — hết 3 phút vẫn chưa nói tới phần đề xuất ngân sách.",
+          rightMove:
+            "Mở thẳng Slide Executive Summary theo SCQA: (S) Vùng đạt 92% Plan; (C) Hụt 8% tập trung ở 12 NPP tồn cao & OOS cuối tuần tại Top 50 CH; (A) Xin duyệt gói 250tr Combo Pull + tái phân bổ lịch châm hàng T6-CN để thu hồi 1.8 tỷ (ROI +22%). Sau đó chỉ mở slide chi tiết nếu sếp hỏi sâu.",
+        },
       },
       {
-        tag: "Slide 5/5 • Hoàn thành Khóa học",
-        frameworkRef: "Full Commercial Analytics Pipeline",
-        title: "Làm chủ toàn bộ Pipeline: Data → KPI → Insight → Action",
-        subtitle: "Hoàn thành thực hành và bài thi cuối khóa để nhận Chứng chỉ CJ Academy.",
-        bullets: [
-          "1. Tải khung chuẩn 08_Data_Storytelling_Outline_CJ.md cho buổi báo cáo MBR tiếp theo.",
-          "2. Mở tab 'Thực hành Lab' để lắp ghép một Executive Slide chuẩn SCQA.",
-          "3. Hoàn thành ≥ 80% tiến độ bài học và làm bài Kiểm tra cuối khóa ở thanh bên trái để nhận Chứng chỉ.",
+        tag: "Slide 6/6 • Playbook Hành động & Hoàn thành Khóa",
+        frameworkRef: "Full Commercial Pipeline",
+        title: "Hoàn thiện toàn bộ chu trình: Data → KPI → Insight → Action",
+        subtitle: "Sẵn sàng áp dụng ngay vào báo cáo MBR và thi lấy Chứng chỉ CJ Academy.",
+        roleActions: [
+          {
+            role: "Bước 1 — Tải Playbook",
+            action: "Tải khung chuẩn 08_Data_Storytelling_Outline_CJ.md ở tab Tài liệu để dùng cho bài trình bày MBR tiếp theo.",
+          },
+          {
+            role: "Bước 2 — Thực hành Lab",
+            action: "Mở tab 'Thực hành Lab' để lắp ghép một Executive Slide chuẩn SCQA và hoàn thành câu hỏi kiểm tra.",
+          },
+          {
+            role: "Bước 3 — Thi Chứng chỉ",
+            action: "Hoàn thành ≥ 80% các buổi học và làm bài Kiểm tra cuối khóa ở thanh bên trái để nhận Chứng chỉ CJ Academy.",
+          },
         ],
       },
     ],
@@ -657,7 +843,7 @@ export function TradeSlideDeck({
           <div>
             <div className="flex items-center gap-2 text-[11px] font-semibold text-blue-200">
               <Layers className="h-3.5 w-3.5" />
-              <span>BÀI GIẢNG TƯƠNG TÁC • {deck.durationLabel}</span>
+              <span>BÀI GIẢNG THỰC CHIẾN • {deck.durationLabel}</span>
             </div>
             <h3 className="text-sm font-bold text-white sm:text-base">{deck.sessionTitle}</h3>
           </div>
@@ -671,7 +857,7 @@ export function TradeSlideDeck({
       </div>
 
       {/* Main Slide Canvas */}
-      <div className="min-h-[400px] bg-gradient-to-br from-slate-50 via-white to-blue-50/40 p-5 sm:p-8">
+      <div className="min-h-[420px] bg-gradient-to-br from-slate-50 via-white to-blue-50/40 p-5 sm:p-8">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-bold text-[#0056D2]">
             <BookOpen className="h-3.5 w-3.5" />
@@ -737,6 +923,61 @@ export function TradeSlideDeck({
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {/* Field Dilemma Card */}
+        {slide.dilemma && (
+          <div className="mt-5 space-y-3">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#0F2942]">
+                <Compass className="h-4 w-4 text-[#0056D2]" />
+                Bối cảnh thực tế ngoài thị trường
+              </div>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
+                {slide.dilemma.scenario}
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-rose-200 bg-rose-50/80 p-4">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-rose-800">
+                  <AlertTriangle className="h-4 w-4 text-rose-600" />
+                  Cách xử lý sai (Thường gặp)
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-rose-900 sm:text-sm">
+                  {slide.dilemma.wrongMove}
+                </p>
+              </div>
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-4">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-800">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  Quyết định chuẩn Trade / RGM
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-emerald-900 sm:text-sm">
+                  {slide.dilemma.rightMove}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Role Playbook Cards */}
+        {slide.roleActions && slide.roleActions.length > 0 && (
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            {slide.roleActions.map((ra, idx) => (
+              <div
+                key={idx}
+                className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs"
+              >
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#0056D2]">
+                  <Briefcase className="h-3.5 w-3.5" />
+                  {ra.role}
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-slate-700 sm:text-sm">
+                  {ra.action}
+                </p>
+              </div>
+            ))}
           </div>
         )}
 
