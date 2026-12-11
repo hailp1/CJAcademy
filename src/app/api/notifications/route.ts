@@ -14,37 +14,58 @@ export async function GET() {
       });
     }
 
-    const assignments = await prisma.courseAssignment.findMany({
-      where: {
-        OR: [
-          { targetType: "USER", userId: user.id },
-          { targetType: "ROLE", targetRole: user.jobRole },
-        ],
-      },
-      orderBy: { createdAt: "desc" },
-      take: 10,
-      include: {
-        course: {
-          select: {
-            id: true,
-            slug: true,
-            title: true,
-            chapters: {
-              select: {
-                lessons: {
-                  select: { id: true },
+    const isAdmin = user.role === "ADMIN";
+    const email = user.email.toLowerCase();
+
+    const [assignments, progressList, pendingApprovalsCount] = await Promise.all([
+      prisma.courseAssignment.findMany({
+        where: {
+          OR: [
+            { targetType: "USER", userId: user.id },
+            { targetType: "ROLE", targetRole: user.jobRole },
+          ],
+        },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+        select: {
+          id: true,
+          isRequired: true,
+          dueDate: true,
+          assignedBy: true,
+          course: {
+            select: {
+              id: true,
+              slug: true,
+              title: true,
+              chapters: {
+                select: {
+                  lessons: {
+                    select: { id: true },
+                  },
                 },
               },
             },
           },
         },
-      },
-    });
-
-    const progressList = await prisma.lessonProgress.findMany({
-      where: { userId: user.id, isCompleted: true },
-      select: { lessonId: true },
-    });
+      }),
+      prisma.lessonProgress.findMany({
+        where: { userId: user.id, isCompleted: true },
+        select: { lessonId: true },
+      }),
+      (async () => {
+        if (!isAdmin) return 0;
+        await ensureCertificateTable();
+        if (email === "hailp") {
+          return prisma.certificate.count({ where: { haiApprovedAt: null } });
+        }
+        if (email === "datnt") {
+          return prisma.certificate.count({ where: { datApprovedAt: null } });
+        }
+        return prisma.certificate.count({
+          where: { OR: [{ haiApprovedAt: null }, { datApprovedAt: null }] },
+        });
+      })(),
+    ]);
     const completedSet = new Set(progressList.map((p) => p.lessonId));
 
     const seenCourses = new Set<string>();
@@ -71,28 +92,6 @@ export async function GET() {
           progressPct,
           doneLessons,
           totalLessons,
-        });
-      }
-    }
-
-    // Pending certificate approvals for hailp / datnt (or other admins)
-    let pendingApprovalsCount = 0;
-    if (user.role === "ADMIN") {
-      await ensureCertificateTable();
-      const email = user.email.toLowerCase();
-      if (email === "hailp") {
-        pendingApprovalsCount = await prisma.certificate.count({
-          where: { haiApprovedAt: null },
-        });
-      } else if (email === "datnt") {
-        pendingApprovalsCount = await prisma.certificate.count({
-          where: { datApprovedAt: null },
-        });
-      } else {
-        pendingApprovalsCount = await prisma.certificate.count({
-          where: {
-            OR: [{ haiApprovedAt: null }, { datApprovedAt: null }],
-          },
         });
       }
     }

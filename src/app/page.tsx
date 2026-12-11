@@ -47,22 +47,49 @@ export default async function HomePage({
   const q = (params.q || "").trim().toLowerCase();
   const activeCat = params.category || "ALL";
 
-  const rawCourses = await prisma.course.findMany({
-    where: { isPublished: true },
-    include: {
-      chapters: {
-        orderBy: { orderIndex: "asc" },
-        include: {
-          lessons: {
-            orderBy: { orderIndex: "asc" },
-            include: { attachments: true },
+  const [rawCourses, userProgress, userAttempts] = await Promise.all([
+    prisma.course.findMany({
+      where: { isPublished: true },
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        category: true,
+        thumbnailUrl: true,
+        chapters: {
+          orderBy: { orderIndex: "asc" },
+          select: {
+            id: true,
+            lessons: {
+              orderBy: { orderIndex: "asc" },
+              select: {
+                id: true,
+                durationSec: true,
+                videoUrl: true,
+                _count: { select: { attachments: true } },
+              },
+            },
           },
         },
+        quizzes: {
+          select: { id: true },
+        },
       },
-      quizzes: true,
-    },
-    orderBy: { createdAt: "desc" },
-  });
+      orderBy: { createdAt: "desc" },
+    }),
+    user
+      ? prisma.lessonProgress.findMany({
+          where: { userId: user.id, isCompleted: true },
+          select: { lessonId: true },
+        })
+      : Promise.resolve([]),
+    user
+      ? prisma.quizAttempt.findMany({
+          where: { userId: user.id, passed: true },
+          select: { quizId: true },
+        })
+      : Promise.resolve([]),
+  ]);
 
   // Always prioritize the flagship real-video course first
   const isFlagship = (c: (typeof rawCourses)[number]) =>
@@ -78,19 +105,7 @@ export default async function HomePage({
     return 0;
   });
 
-  const userProgress = user
-    ? await prisma.lessonProgress.findMany({
-        where: { userId: user.id },
-        orderBy: { lastWatchedAt: "desc" },
-      })
-    : [];
-  const completedSet = new Set(userProgress.filter((p) => p.isCompleted).map((p) => p.lessonId));
-
-  const userAttempts = user
-    ? await prisma.quizAttempt.findMany({
-        where: { userId: user.id, passed: true },
-      })
-    : [];
+  const completedSet = new Set(userProgress.map((p) => p.lessonId));
   const passedQuizSet = new Set(userAttempts.map((a) => a.quizId));
 
   const categories = ["ALL", ...Array.from(new Set(courses.map((c) => c.category)))];
@@ -100,7 +115,6 @@ export default async function HomePage({
     const matchQ =
       !q ||
       c.title.toLowerCase().includes(q) ||
-      c.description.toLowerCase().includes(q) ||
       c.category.toLowerCase().includes(q);
     return matchCat && matchQ;
   });
@@ -291,7 +305,7 @@ export default async function HomePage({
               1,
               Math.round(allLessons.reduce((a, l) => a + l.durationSec, 0) / 60)
             );
-            const attachCount = allLessons.reduce((a, l) => a + l.attachments.length, 0);
+            const attachCount = allLessons.reduce((a, l) => a + l._count.attachments, 0);
             const quizPassed = course.quizzes.some((qz) => passedQuizSet.has(qz.id));
             const flagship = isFlagship(course);
             const coverSrc = getCourseCover(course.slug, course.category, course.thumbnailUrl, idx);
@@ -306,6 +320,8 @@ export default async function HomePage({
                   <img
                     src={coverSrc}
                     alt={course.title}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                   <div className="absolute left-3 top-3">

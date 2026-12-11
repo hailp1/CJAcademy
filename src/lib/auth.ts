@@ -1,6 +1,5 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
-import { prisma } from "./prisma";
 
 const SESSION_COOKIE = "cj_academy_session";
 
@@ -71,15 +70,9 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const parsed = verify(token);
-  if (!parsed) return null;
-  // Verify user still exists in DB
-  const dbUser = await prisma.user.findUnique({
-    where: { id: parsed.id },
-    select: { id: true, name: true, email: true, role: true, jobRole: true, department: true },
-  });
-  if (!dbUser) return null;
+  if (!parsed || !parsed.id) return null;
   return {
-    ...dbUser,
-    role: dbUser.role === "ADMIN" ? "ADMIN" : "LEARNER",
+    ...parsed,
+    role: parsed.role === "ADMIN" ? "ADMIN" : "LEARNER",
   };
 }
