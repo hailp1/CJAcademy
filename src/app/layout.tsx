@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Source_Serif_4 } from "next/font/google";
+import { Be_Vietnam_Pro, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { getCurrentUser } from "@/lib/auth";
 
-const plusJakarta = Plus_Jakarta_Sans({
+const beVietnam = Be_Vietnam_Pro({
   subsets: ["latin", "vietnamese"],
-  variable: "--font-sans",
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-be-vietnam",
   display: "swap",
 });
 
 const sourceSerif = Source_Serif_4({
   subsets: ["latin", "vietnamese"],
-  variable: "--font-serif",
+  weight: ["600", "700"],
+  variable: "--font-source-serif",
   display: "swap",
 });
 
@@ -35,8 +37,8 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="vi" className={`${plusJakarta.variable} ${sourceSerif.variable}`}>
-      <body className="flex min-h-screen flex-col bg-[#F5F7FA] font-sans text-[#1F1F1F] antialiased">
+    <html lang="vi" className={`${beVietnam.variable} ${sourceSerif.variable}`}>
+      <body className="flex min-h-screen flex-col overflow-x-hidden bg-[#F5F7FA] font-sans text-[#1F1F1F] antialiased">
         <Navbar user={user} />
         <main className="flex-1">{children}</main>
         <Footer />

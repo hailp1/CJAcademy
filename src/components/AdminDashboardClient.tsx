@@ -224,6 +224,10 @@ export function AdminDashboardClient({
     courseTitle: string;
     issuedDate: string;
     score: number | null;
+    haiApprovedAt?: string | null;
+    haiApprovedBy?: string | null;
+    datApprovedAt?: string | null;
+    datApprovedBy?: string | null;
     createdAt: string;
   }
   const [tplCourseId, setTplCourseId] = useState(courses[0]?.id || "__CUSTOM__");
@@ -237,6 +241,8 @@ export function AdminDashboardClient({
   const [issuingCert, setIssuingCert] = useState(false);
   const [tplSavedMsg, setTplSavedMsg] = useState("");
   const [issuedCerts, setIssuedCerts] = useState<IssuedCertRow[]>([]);
+  const [currentApproverEmail, setCurrentApproverEmail] = useState<string>("hailp");
+  const [approvingId, setApprovingId] = useState<string>("");
   const [previewAttempt, setPreviewAttempt] = useState<QuizAttemptRow | null>(null);
 
   useEffect(() => {
@@ -245,9 +251,35 @@ export function AdminDashboardClient({
       .then((r) => (r.ok ? r.json() : { certificates: [] }))
       .then((d) => {
         if (Array.isArray(d.certificates)) setIssuedCerts(d.certificates);
+        if (typeof d.currentApproverEmail === "string") {
+          setCurrentApproverEmail(d.currentApproverEmail);
+        }
       })
       .catch(() => {});
   }, [activeTab]);
+
+  async function handleApproveCert(
+    certificateId: string,
+    signerSlot: "HAI" | "DAT",
+    action: "APPROVE" | "REVOKE" = "APPROVE"
+  ) {
+    setApprovingId(`${certificateId}:${signerSlot}`);
+    try {
+      const res = await fetch("/api/admin/certificates/approve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ certificateId, signerSlot, action }),
+      });
+      const data = await res.json();
+      if (res.ok && data.certificate) {
+        setIssuedCerts((prev) =>
+          prev.map((c) => (c.id === data.certificate.id ? data.certificate : c))
+        );
+      }
+    } finally {
+      setApprovingId("");
+    }
+  }
 
   async function issueCertificateToDb(andPrint = false) {
     const isCustom = tplCourseId === "__CUSTOM__";
@@ -1411,11 +1443,17 @@ export function AdminDashboardClient({
                     <th className="px-5 py-3">Học viên / Team</th>
                     <th className="px-5 py-3">Khóa học</th>
                     <th className="px-5 py-3">Ngày cấp</th>
+                    <th className="px-5 py-3">Phê duyệt &amp; Chữ ký số</th>
                     <th className="px-5 py-3 text-right">Tra cứu QR</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {issuedCerts.map((c) => (
+                  {issuedCerts.map((c) => {
+                    const isHai = currentApproverEmail === "hailp";
+                    const isDat = currentApproverEmail === "datnt";
+                    const showHaiBtn = isHai || (!isHai && !isDat);
+                    const showDatBtn = isDat || (!isHai && !isDat);
+                    return (
                     <tr key={c.id} className="hover:bg-slate-50/70">
                       <td className="px-5 py-3 font-mono text-xs font-bold text-[#0056D2]">
                         {c.certCode}
@@ -1428,6 +1466,65 @@ export function AdminDashboardClient({
                         {c.courseTitle}
                       </td>
                       <td className="px-5 py-3 text-xs text-slate-500">{c.issuedDate}</td>
+                      <td className="px-5 py-3">
+                        <div className="flex flex-col gap-1.5 text-[11px]">
+                          <div className="flex items-center gap-2">
+                            {c.haiApprovedAt ? (
+                              <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">
+                                ✓ Hailp đã ký ({c.haiApprovedAt})
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 font-medium text-amber-700">
+                                ⏳ Chờ Hailp duyệt
+                              </span>
+                            )}
+                            {showHaiBtn && (
+                              <button
+                                type="button"
+                                disabled={approvingId === `${c.id}:HAI`}
+                                onClick={() =>
+                                  handleApproveCert(c.id, "HAI", c.haiApprovedAt ? "REVOKE" : "APPROVE")
+                                }
+                                className={`rounded px-2 py-0.5 text-[10px] font-bold transition ${
+                                  c.haiApprovedAt
+                                    ? "border border-slate-200 text-slate-500 hover:bg-slate-100"
+                                    : "bg-[#0056D2] text-white hover:bg-[#00419E]"
+                                }`}
+                              >
+                                {c.haiApprovedAt ? "Hủy ký" : "Ký duyệt (Hailp)"}
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            {c.datApprovedAt ? (
+                              <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">
+                                ✓ Datnt đã ký ({c.datApprovedAt})
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 font-medium text-amber-700">
+                                ⏳ Chờ Datnt duyệt
+                              </span>
+                            )}
+                            {showDatBtn && (
+                              <button
+                                type="button"
+                                disabled={approvingId === `${c.id}:DAT`}
+                                onClick={() =>
+                                  handleApproveCert(c.id, "DAT", c.datApprovedAt ? "REVOKE" : "APPROVE")
+                                }
+                                className={`rounded px-2 py-0.5 text-[10px] font-bold transition ${
+                                  c.datApprovedAt
+                                    ? "border border-slate-200 text-slate-500 hover:bg-slate-100"
+                                    : "bg-[#0F2942] text-white hover:bg-[#193B5C]"
+                                }`}
+                              >
+                                {c.datApprovedAt ? "Hủy ký" : "Ký duyệt (Datnt)"}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </td>
                       <td className="px-5 py-3 text-right">
                         <div className="inline-flex items-center gap-2">
                           <a
@@ -1458,10 +1555,11 @@ export function AdminDashboardClient({
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                   {issuedCerts.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-5 py-6 text-center text-xs text-slate-500">
+                      <td colSpan={6} className="px-5 py-6 text-center text-xs text-slate-500">
                         Chưa có chứng chỉ nào được lưu thủ công vào DB. Hãy bấm &ldquo;Cấp &amp; Lưu bằng vào DB&rdquo; ở trên.
                       </td>
                     </tr>

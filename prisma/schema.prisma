@@ -147,15 +147,19 @@ model LessonComment {
 }
 
 model Certificate {
-  id          String   @id @default(cuid())
-  certCode    String   @unique
-  learnerName String
-  team        String
-  courseTitle String
-  issuedDate  String
-  score       Int?
-  courseId    String?
-  userId      String?
-  issuedBy    String   @default("SE - CJ Foods VN")
-  createdAt   DateTime @default(now())
+  id            String   @id @default(cuid())
+  certCode      String   @unique
+  learnerName   String
+  team          String
+  courseTitle   String
+  issuedDate    String
+  score         Int?
+  courseId      String?
+  userId        String?
+  issuedBy      String   @default("SE - CJ Foods VN")
+  haiApprovedAt String?
+  haiApprovedBy String?
+  datApprovedAt String?
+  datApprovedBy String?
+  createdAt     DateTime @default(now())
 }

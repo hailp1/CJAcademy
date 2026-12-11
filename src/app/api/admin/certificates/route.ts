@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
-import { ensureCertificateTable, generateCertCode } from "@/lib/certificates";
+import { ensureApproverUsers, ensureCertificateTable, generateCertCode } from "@/lib/certificates";
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -11,11 +11,15 @@ export async function GET() {
 
   try {
     await ensureCertificateTable();
+    await ensureApproverUsers();
     const certificates = await prisma.certificate.findMany({
       orderBy: { createdAt: "desc" },
       take: 100,
     });
-    return NextResponse.json({ certificates });
+    return NextResponse.json({
+      certificates,
+      currentApproverEmail: user.email.toLowerCase(),
+    });
   } catch (err) {
     console.error("GET /api/admin/certificates error:", err);
     return NextResponse.json({ error: "Không thể tải danh sách chứng chỉ" }, { status: 500 });

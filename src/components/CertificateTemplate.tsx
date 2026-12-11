@@ -9,6 +9,8 @@ export interface CertificateTemplateProps {
   certCode?: string;
   score?: number;
   printable?: boolean;
+  haiSignedDate?: string | null;
+  datSignedDate?: string | null;
 }
 
 function splitCourseTitle(raw: string): { main: string; sub: string | null } {
@@ -27,6 +29,8 @@ export function CertificateTemplate({
   certCode = "CJA-AUTO-SAMPLE",
   score,
   printable = true,
+  haiSignedDate,
+  datSignedDate,
 }: CertificateTemplateProps) {
   const { main: courseMain, sub: courseSub } = splitCourseTitle(courseTitle);
 
@@ -109,10 +113,16 @@ export function CertificateTemplate({
         <div className="border-t border-slate-200 pt-4">
           <div className="mx-auto grid max-w-lg grid-cols-2 gap-6 sm:gap-10">
             <div className="flex flex-col items-center text-center">
-              <span className="mb-1.5 inline-flex items-center gap-1 rounded border border-emerald-200/80 bg-emerald-50/70 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                <CheckCircle2 className="h-3 w-3" />
-                Signed • {issuedDate}
-              </span>
+              {haiSignedDate ? (
+                <span className="mb-1.5 inline-flex items-center gap-1 rounded border border-emerald-200/80 bg-emerald-50/70 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                  <CheckCircle2 className="h-3 w-3" />
+                  Signed • {haiSignedDate}
+                </span>
+              ) : (
+                <span className="mb-1.5 inline-flex items-center gap-1 rounded border border-dashed border-slate-300 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-400">
+                  Chờ Lê Phúc Hải duyệt
+                </span>
+              )}
               <div className="w-36 border-t border-slate-300 pt-1 text-xs font-bold text-[#0F2942] sm:w-40">
                 Lê Phúc Hải
               </div>
@@ -122,10 +132,16 @@ export function CertificateTemplate({
             </div>
 
             <div className="flex flex-col items-center text-center">
-              <span className="mb-1.5 inline-flex items-center gap-1 rounded border border-emerald-200/80 bg-emerald-50/70 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                <CheckCircle2 className="h-3 w-3" />
-                Signed • {issuedDate}
-              </span>
+              {datSignedDate ? (
+                <span className="mb-1.5 inline-flex items-center gap-1 rounded border border-emerald-200/80 bg-emerald-50/70 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                  <CheckCircle2 className="h-3 w-3" />
+                  Signed • {datSignedDate}
+                </span>
+              ) : (
+                <span className="mb-1.5 inline-flex items-center gap-1 rounded border border-dashed border-slate-300 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-400">
+                  Chờ Nguyễn Tuấn Đạt duyệt
+                </span>
+              )}
               <div className="w-36 border-t border-slate-300 pt-1 text-xs font-bold text-[#0F2942] sm:w-40">
                 Nguyễn Tuấn Đạt
               </div>

@@ -54,7 +54,7 @@ export default async function CertificatePage({
 
   // Persist issued certificate in DB so QR code verification always resolves accurately
   await ensureCertificateTable();
-  await prisma.certificate.upsert({
+  const savedCert = await prisma.certificate.upsert({
     where: { certCode },
     update: {
       learnerName: targetUser.name,
@@ -94,6 +94,8 @@ export default async function CertificatePage({
         issuedDate={issuedDate}
         certCode={certCode}
         score={passedAttempt.score}
+        haiSignedDate={savedCert.haiApprovedAt}
+        datSignedDate={savedCert.datApprovedAt}
       />
     </div>
   );

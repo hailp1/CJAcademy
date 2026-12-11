@@ -88,10 +88,10 @@ export function Navbar({ user }: NavbarProps) {
       {/* Top Portal Utility Bar */}
       <div className="bg-[#1F1F1F] text-[12px] text-slate-300">
         <div className="mx-auto flex h-9 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-4 overflow-x-auto whitespace-nowrap sm:gap-5">
             <Link
               href="/"
-              className={`py-2 transition ${
+              className={`shrink-0 py-2 transition ${
                 pathname === "/" || pathname.startsWith("/courses")
                   ? "border-b-2 border-white font-semibold text-white"
                   : "hover:text-white"
@@ -102,7 +102,7 @@ export function Navbar({ user }: NavbarProps) {
             {user && (
               <Link
                 href="/my-learning"
-                className={`py-2 transition ${
+                className={`shrink-0 py-2 transition ${
                   pathname.startsWith("/my-learning")
                     ? "border-b-2 border-white font-semibold text-white"
                     : "hover:text-white"
@@ -115,7 +115,7 @@ export function Navbar({ user }: NavbarProps) {
               href="https://bestcj.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden items-center gap-1 py-2 hover:text-white sm:inline-flex"
+              className="hidden shrink-0 items-center gap-1 py-2 hover:text-white sm:inline-flex"
             >
               BestCJ Hub
               <ExternalLink className="h-3 w-3 opacity-70" />
@@ -123,7 +123,7 @@ export function Navbar({ user }: NavbarProps) {
             {user?.role === "ADMIN" && (
               <Link
                 href="/admin"
-                className="py-2 font-semibold text-amber-300 hover:text-amber-200"
+                className="shrink-0 py-2 font-semibold text-amber-300 hover:text-amber-200"
               >
                 Admin Portal
               </Link>
@@ -135,16 +135,16 @@ export function Navbar({ user }: NavbarProps) {
         </div>
       </div>
 
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6">
         {/* Left: Brand + Search */}
-        <div className="flex flex-1 items-center gap-6">
-          <Link href="/" className="flex shrink-0 items-center gap-2.5">
-            <img src="/cj-logo.svg" alt="CJ Foods" className="h-9 w-auto" />
+        <div className="flex min-w-0 flex-1 items-center gap-4 sm:gap-6">
+          <Link href="/" className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+            <img src="/cj-logo.svg" alt="CJ Foods" className="h-7 w-auto sm:h-9" />
             <div className="leading-none">
-              <span className="text-xl font-extrabold tracking-tight text-[#0F2942]">
+              <span className="text-base font-extrabold tracking-tight text-[#0F2942] sm:text-xl">
                 Foods <span className="text-[#0056D2]">Academy</span>
               </span>
-              <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+              <span className="mt-0.5 block text-[9px] font-semibold uppercase tracking-widest text-slate-400 sm:text-[10px]">
                 CJ Foods Việt Nam
               </span>
             </div>

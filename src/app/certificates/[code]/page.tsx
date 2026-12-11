@@ -49,6 +49,8 @@ export default async function PublicCertificateVerifyPage({
           issuedDate={savedCert.issuedDate}
           certCode={savedCert.certCode}
           score={savedCert.score ?? undefined}
+          haiSignedDate={savedCert.haiApprovedAt}
+          datSignedDate={savedCert.datApprovedAt}
         />
       </div>
     );

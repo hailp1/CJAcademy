@@ -5,30 +5,36 @@ import {
   BookOpen,
   Clock,
   CheckCircle2,
-  Award,
-  Play,
   Layers,
   FileText,
   ArrowRight,
   Star,
-  ShieldCheck,
-  TrendingUp,
-  Users,
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-function getCourseCover(slug: string, category: string, thumbnailUrl: string | null): string {
+function getCourseCover(slug: string, category: string, thumbnailUrl: string | null, idx: number): string {
   if (thumbnailUrl) return thumbnailUrl;
   const s = slug.toLowerCase();
   const c = category.toLowerCase();
-  if (s.includes("trade-marketing") || c.includes("trade")) {
-    return "/images/cover-trade.jpg";
-  }
-  if (s.includes("ai-transformation") || c.includes("ai")) {
-    return "/images/hero-academy.jpg";
-  }
-  return "/images/cover-nvbh.jpg";
+  if (s.includes("ngay-ban-hang-thanh-cong")) return "/images/cover-nvbh.jpg";
+  if (s.includes("trade-marketing") || c.includes("trade")) return "/images/cj-team-2.jpg";
+  if (s.includes("ai-transformation") || c.includes("ai")) return "/images/cj-team-4.jpg";
+  if (s.includes("coaching") || c.includes("coaching") || c.includes("quản lý")) return "/images/cj-team-8.jpg";
+  if (s.includes("san-pham")) return "/images/cj-team-3.jpg";
+  if (s.includes("kpi")) return "/images/cj-team-5.jpg";
+  if (s.includes("lanh-tho")) return "/images/cj-team-1.jpg";
+  const fallbacks = [
+    "/images/cj-team-1.jpg",
+    "/images/cj-team-2.jpg",
+    "/images/cj-team-3.jpg",
+    "/images/cj-team-4.jpg",
+    "/images/cj-team-5.jpg",
+    "/images/cj-team-6.jpg",
+    "/images/cj-team-7.jpg",
+    "/images/cj-team-8.jpg",
+  ];
+  return fallbacks[idx % fallbacks.length];
 }
 
 export default async function HomePage({
@@ -105,240 +111,233 @@ export default async function HomePage({
   const featuredPct =
     featuredLessons.length > 0 ? Math.round((featuredDone / featuredLessons.length) * 100) : 0;
 
+  // Group courses for Coursera-style "New and popular" 3-column pastel-blue cards
+  const col1Courses = courses.filter(
+    (c) =>
+      isFlagship(c) ||
+      c.slug.includes("ban-hang") ||
+      c.slug.includes("san-pham")
+  ).slice(0, 2);
+  const col2Courses = courses.filter(
+    (c) =>
+      c.slug.includes("trade-marketing") ||
+      c.slug.includes("ai-transformation")
+  ).slice(0, 2);
+  const col3Courses = courses.filter(
+    (c) =>
+      !col1Courses.some((x) => x.id === c.id) &&
+      !col2Courses.some((x) => x.id === c.id)
+  ).slice(0, 2);
+
   return (
-    <div className="min-h-screen bg-[#F5F7FA]">
-      {/* Coursera-Style Hero Banner */}
-      <section className="border-b border-[#DCE3EC] bg-gradient-to-r from-[#F0F6FF] via-white to-[#F5F8FC]">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:py-14">
-          {/* Left: Editorial Headline & Value Prop */}
-          <div className="lg:col-span-6">
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#0056D2]">
-              <span className="h-2 w-2 rounded-full bg-[#0056D2]" />
-              CJ Foods Việt Nam • Sales &amp; Trade Academy
-            </div>
+    <div className="min-h-screen overflow-x-hidden bg-white">
+      {/* Coursera-Style Dual Promo Hero Cards */}
+      <section className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 sm:pt-6">
+        <div className="grid gap-4 sm:gap-5 lg:grid-cols-12">
+          {/* Left Blue Promo Banner */}
+          <div className="relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#0056D2] via-[#0B5FD9] to-[#1E73E8] p-5 text-white sm:p-8 lg:col-span-6">
+            <div className="grid items-center gap-5 sm:grid-cols-12">
+              <div className="sm:col-span-7">
+                <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-[32px]">
+                  {user
+                    ? `Chào ${user.name}, sẵn sàng bứt phá doanh số`
+                    : "Học thực chiến, nâng chuẩn đội ngũ CJ Foods"}
+                </h1>
+                <p className="mt-2.5 text-sm leading-relaxed text-blue-100">
+                  {featuredCourse
+                    ? `Khóa học chủ đạo: ${featuredCourse.title}`
+                    : "Đào tạo thực địa GT/MT, Trade Marketing & Quản lý vùng chuẩn hóa."}
+                </p>
 
-            <h1 className="mt-3 font-serif text-3xl font-bold leading-[1.15] tracking-tight text-[#1F1F1F] sm:text-[44px]">
-              {user
-                ? `Chào ${user.name}, bứt phá năng lực đội ngũ`
-                : "Học thực chiến, nâng chuẩn đội ngũ CJ Foods"}
-            </h1>
-
-            <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-[#525D6A]">
-              Nền tảng đào tạo nội bộ chuẩn mực dành cho đội ngũ Kinh doanh, Trade Marketing và Quản lý vùng — kết hợp bài giảng video thực địa, dữ liệu DMS/RTM và chứng chỉ xác thực QR.
-            </p>
-
-            <ul className="mt-5 space-y-2 text-sm font-medium text-[#1F1F1F]">
-              <li className="flex items-center gap-2.5">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0056D2]" />
-                Quy trình Bán hàng 5 Bước &amp; Coaching ABCD chuẩn SE
-              </li>
-              <li className="flex items-center gap-2.5">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0056D2]" />
-                Phân tích dữ liệu thương mại trên hệ thống DMS, RTM &amp; SNS
-              </li>
-              <li className="flex items-center gap-2.5">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0056D2]" />
-                Kiểm tra đánh giá năng lực &amp; cấp chứng chỉ điện tử có mã QR
-              </li>
-            </ul>
-
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              {featuredCourse && (
-                <Link
-                  href={`/courses/${featuredCourse.slug}/learn`}
-                  className="inline-flex items-center gap-2 rounded-md bg-[#0056D2] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#00419E]"
-                >
-                  <Play className="h-4 w-4 fill-current" />
-                  {featuredPct > 0 ? "Tiếp tục học ngay" : "Bắt đầu khóa chủ đạo"}
-                </Link>
-              )}
-              <Link
-                href={user ? "/my-learning" : "/login"}
-                className="inline-flex items-center gap-2 rounded-md border border-[#0056D2] bg-white px-6 py-3 text-sm font-bold text-[#0056D2] transition hover:bg-[#F0F6FF]"
-              >
-                {user ? "Lộ trình của tôi" : "Đăng nhập nội bộ"}
-              </Link>
-            </div>
-          </div>
-
-          {/* Right: Editorial Visual + Featured Course Card */}
-          <div className="lg:col-span-6">
-            <div className="relative">
-              <div className="overflow-hidden rounded-2xl border border-[#DCE3EC] bg-white shadow-lg">
-                <img
-                  src="/images/hero-academy.jpg"
-                  alt="CJ Foods Sales Academy"
-                  className="aspect-[16/10] w-full object-cover"
-                />
-              </div>
-
-              {featuredCourse && (
-                <div className="mt-4 rounded-xl border border-[#DCE3EC] bg-white p-4 shadow-md sm:mx-4 sm:-mt-14 sm:relative sm:z-10">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded bg-[#EBF3FF] px-2.5 py-0.5 text-[11px] font-bold text-[#0056D2]">
-                      {user ? "Khóa học chủ đạo" : "Khóa học nổi bật"}
-                    </span>
-                    <span className="text-[11px] font-semibold text-[#525D6A]">
-                      {featuredCourse.category}
-                    </span>
-                  </div>
-
-                  <div className="mt-2 flex items-start justify-between gap-4">
-                    <div className="min-w-0">
-                      <h2 className="truncate text-base font-bold text-[#1F1F1F]">
-                        {featuredCourse.title}
-                      </h2>
-                      <p className="mt-0.5 text-xs text-[#525D6A]">
-                        {featuredCourse.chapters.length} chương • {featuredLessons.length} bài giảng • Giảng viên: {featuredCourse.instructor}
-                      </p>
-                    </div>
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  {featuredCourse && (
                     <Link
                       href={`/courses/${featuredCourse.slug}/learn`}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#0F2942] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#193B5C]"
+                      className="inline-flex items-center gap-2 rounded-md bg-white px-5 py-2.5 text-sm font-bold text-[#0056D2] shadow-xs transition hover:bg-blue-50"
                     >
-                      Vào lớp <ArrowRight className="h-3.5 w-3.5" />
+                      {featuredPct > 0 ? "Tiếp tục học" : "Vào học ngay"}
+                      <ArrowRight className="h-4 w-4" />
                     </Link>
-                  </div>
-
-                  <div className="mt-3 flex items-center gap-3">
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                      <div
-                        className="h-full rounded-full bg-[#0056D2] transition-all"
-                        style={{ width: `${featuredPct}%` }}
-                      />
-                    </div>
-                    <span className="text-xs font-bold text-[#0056D2]">
-                      {featuredDone}/{featuredLessons.length} ({featuredPct}%)
-                    </span>
-                  </div>
+                  )}
                 </div>
-              )}
+              </div>
+
+              {/* Real CJ Team Photo Cutout */}
+              <div className="sm:col-span-5">
+                <div className="mx-auto aspect-square w-44 overflow-hidden rounded-full border-4 border-white/25 shadow-lg sm:w-full sm:max-w-[210px]">
+                  <img
+                    src="/images/cj-team-7.jpg"
+                    alt="Đội ngũ CJ Foods Việt Nam"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {user && featuredCourse && (
+              <div className="mt-4 flex items-center gap-3 rounded-lg bg-white/10 px-3.5 py-2 text-xs">
+                <span className="font-semibold text-blue-100">
+                  Tiến độ khóa chủ đạo: {featuredDone}/{featuredLessons.length} bài
+                </span>
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/20">
+                  <div
+                    className="h-full rounded-full bg-white"
+                    style={{ width: `${featuredPct}%` }}
+                  />
+                </div>
+                <span className="font-bold text-white">{featuredPct}%</span>
+              </div>
+            )}
+          </div>
+
+          {/* Right Light Enterprise Promo Banner */}
+          <div className="flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[#E3E7ED] bg-[#F2F4F7] p-5 sm:p-8 lg:col-span-6">
+            <div className="grid items-center gap-5 sm:grid-cols-12">
+              <div className="sm:col-span-7">
+                <h2 className="text-xl font-extrabold leading-tight tracking-tight text-[#1F1F1F] sm:text-[28px]">
+                  Chuẩn hóa năng lực toàn hệ thống Sales &amp; Trade
+                </h2>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#525D6A]">
+                  Đồng bộ quy trình thực thi cho 7 vai trò: SM, SS, ASM, KAM, RSM, Trade &amp; SO kèm chứng chỉ xác thực QR.
+                </p>
+
+                <div className="mt-5">
+                  <Link
+                    href={user ? "/my-learning" : "/login"}
+                    className="inline-flex items-center gap-2 rounded-md bg-[#0056D2] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#00419E]"
+                  >
+                    {user ? "Xem lộ trình của tôi" : "Đăng nhập nội bộ"}
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </div>
+
+              {/* Coursera-style 3x2 Competency / System Grid */}
+              <div className="grid grid-cols-3 gap-2 sm:col-span-5 sm:grid-cols-2">
+                {[
+                  { label: "DMS", sub: "Phân phối" },
+                  { label: "RTM", sub: "Độ phủ" },
+                  { label: "Coach", sub: "ABCD" },
+                  { label: "SNS", sub: "Insights" },
+                  { label: "GT / MT", sub: "Thực địa" },
+                  { label: "KPI", sub: "Hiệu suất" },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className="flex flex-col items-center justify-center rounded-lg border border-slate-200/80 bg-white px-2 py-2.5 text-center shadow-2xs"
+                  >
+                    <span className="text-xs font-extrabold text-[#0F2942]">{item.label}</span>
+                    <span className="text-[10px] font-medium text-slate-500">{item.sub}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
+        </div>
+
+        {/* Carousel Indicator Dots (Coursera aesthetic) */}
+        <div className="mt-4 flex items-center gap-1.5">
+          <span className="h-1.5 w-6 rounded-full bg-[#0056D2]" />
+          <span className="h-1.5 w-2 rounded-full bg-slate-300" />
+          <span className="h-1.5 w-2 rounded-full bg-slate-300" />
         </div>
       </section>
 
-      {/* Enterprise Metrics Bar */}
-      <section className="border-b border-[#E0E4EA] bg-white py-5">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-4 px-4 sm:px-6 lg:grid-cols-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EBF3FF] text-[#0056D2]">
-              <TrendingUp className="h-5 w-5" />
+      {/* Coursera "New and popular" 3-Column Pastel-Blue Grouped Section */}
+      <section className="mx-auto max-w-7xl px-4 pt-9 sm:px-6">
+        <h2 className="text-xl font-bold text-[#1F1F1F] sm:text-2xl">
+          Khóa học nổi bật &amp; Mới cập nhật
+        </h2>
+
+        <div className="mt-4 grid gap-5 lg:grid-cols-3">
+          {[
+            {
+              heading: "Khóa học chủ đạo",
+              href: "/?category=ALL",
+              items: col1Courses,
+              offset: 0,
+            },
+            {
+              heading: "Mới cập nhật",
+              href: "/?category=Trade%20Marketing%20%26%20Data",
+              items: col2Courses.length > 0 ? col2Courses : courses.slice(1, 3),
+              offset: 2,
+            },
+            {
+              heading: "Quản lý & Thực thi",
+              href: "/?category=Qu%E1%BA%A3n%20l%C3%BD%20%26%20Coaching",
+              items: col3Courses.length > 0 ? col3Courses : courses.slice(3, 5),
+              offset: 4,
+            },
+          ].map((group) => (
+            <div
+              key={group.heading}
+              className="rounded-2xl bg-[#EDF3FC] p-4"
+            >
+              <Link
+                href={group.href}
+                className="mb-3 inline-flex items-center gap-1.5 text-sm font-bold text-[#1F1F1F] hover:text-[#0056D2]"
+              >
+                {group.heading}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+
+              <div className="space-y-3">
+                {group.items.map((course, i) => {
+                  const thumb = getCourseCover(
+                    course.slug,
+                    course.category,
+                    course.thumbnailUrl,
+                    group.offset + i
+                  );
+                  return (
+                    <Link
+                      key={course.id}
+                      href={`/courses/${course.slug}`}
+                      className="group flex items-center gap-3 rounded-xl bg-white p-2.5 shadow-2xs transition hover:shadow-md"
+                    >
+                      <img
+                        src={thumb}
+                        alt={course.title}
+                        className="h-16 w-16 shrink-0 rounded-lg object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <img src="/cj-logo.svg" alt="CJ" className="h-3.5 w-auto" />
+                          <span className="text-[11px] font-medium text-[#525D6A]">
+                            CJ Foods VN
+                          </span>
+                        </div>
+                        <h3 className="mt-0.5 line-clamp-1 text-sm font-bold text-[#1F1F1F] group-hover:text-[#0056D2]">
+                          {course.title}
+                        </h3>
+                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#525D6A]">
+                          <span>Khóa học ({course.chapters.length} chương)</span>
+                          <span>•</span>
+                          <span className="inline-flex items-center gap-0.5 font-semibold text-[#1F1F1F]">
+                            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                            4.9
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
-            <div>
-              <div className="text-sm font-extrabold text-[#1F1F1F]">393+ NPP Toàn quốc</div>
-              <div className="text-xs text-[#525D6A]">Chuẩn hóa dữ liệu DMS &amp; RTM</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EBF3FF] text-[#0056D2]">
-              <Users className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="text-sm font-extrabold text-[#1F1F1F]">7 Vai trò Chuyên biệt</div>
-              <div className="text-xs text-[#525D6A]">SM, SS, ASM, KAM, RSM, Trade, SO</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EBF3FF] text-[#0056D2]">
-              <BookOpen className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="text-sm font-extrabold text-[#1F1F1F]">{courses.length} Khóa học Thực chiến</div>
-              <div className="text-xs text-[#525D6A]">Video hiện trường &amp; Case Study</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EBF3FF] text-[#0056D2]">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="text-sm font-extrabold text-[#1F1F1F]">Chứng chỉ Xác thực QR</div>
-              <div className="text-xs text-[#525D6A]">Tra cứu trực tuyến tức thì</div>
-            </div>
-          </div>
+          ))}
         </div>
       </section>
 
-      {/* Role-Based Learning Paths */}
-      <section className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-xl font-extrabold text-[#1F1F1F] sm:text-2xl">
-              Lộ trình Đào tạo theo Vai trò
-            </h2>
-            <p className="mt-1 text-sm text-[#525D6A]">
-              Chọn lộ trình chuẩn hóa năng lực theo vị trí công việc tại CJ Foods Việt Nam
-            </p>
-          </div>
-        </div>
-
-        <div className="grid gap-5 md:grid-cols-3">
-          <Link
-            href="/?category=K%E1%BB%B9%20n%C4%83ng%20B%C3%A1n%20h%C3%A0ng%20(GT%2FMT)"
-            className="group rounded-xl border border-[#DCE3EC] border-l-4 border-l-[#0056D2] bg-white p-5 shadow-xs transition hover:shadow-md"
-          >
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#0056D2]">
-              Sales Representative (GT/MT)
-            </span>
-            <h3 className="mt-2 text-base font-bold text-[#1F1F1F] group-hover:text-[#0056D2]">
-              Nhân viên Kinh doanh Thực địa
-            </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#525D6A]">
-              Thành thạo Quy trình Bán hàng 5 Bước, Hiểu Bộ Sản phẩm Bibigo/Cầu Tre &amp; Chính sách KPI.
-            </p>
-            <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0056D2]">
-              Xem chuyên đề <ArrowRight className="h-3.5 w-3.5" />
-            </span>
-          </Link>
-
-          <Link
-            href="/?category=Qu%E1%BA%A3n%20l%C3%BD%20%26%20Coaching"
-            className="group rounded-xl border border-[#DCE3EC] border-l-4 border-l-amber-500 bg-white p-5 shadow-xs transition hover:shadow-md"
-          >
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
-              Supervisor / ASM
-            </span>
-            <h3 className="mt-2 text-base font-bold text-[#1F1F1F] group-hover:text-[#0056D2]">
-              Giám sát &amp; Quản lý Vùng
-            </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#525D6A]">
-              Làm chủ Quy trình Coaching ABCD ngoài thị trường, Quản lý Lãnh thổ &amp; Tối ưu tuyến MCP.
-            </p>
-            <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0056D2]">
-              Xem chuyên đề <ArrowRight className="h-3.5 w-3.5" />
-            </span>
-          </Link>
-
-          <Link
-            href="/?category=Trade%20Marketing%20%26%20Data"
-            className="group rounded-xl border border-[#DCE3EC] border-l-4 border-l-emerald-600 bg-white p-5 shadow-xs transition hover:shadow-md"
-          >
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-              Trade Marketing &amp; Analytics
-            </span>
-            <h3 className="mt-2 text-base font-bold text-[#1F1F1F] group-hover:text-[#0056D2]">
-              Phân tích Dữ liệu &amp; Thực thi Điểm bán
-            </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#525D6A]">
-              Làm chủ dữ liệu DMS/RTM/SNS, tối ưu Assortment/MSL, độ phủ phân phối và ROI khuyến mãi.
-            </p>
-            <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0056D2]">
-              Xem chuyên đề <ArrowRight className="h-3.5 w-3.5" />
-            </span>
-          </Link>
-        </div>
-      </section>
-
-      {/* Coursera-Style Course Catalog */}
+      {/* Full Filterable Catalog */}
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-xl font-extrabold text-[#1F1F1F] sm:text-2xl">
-              Danh mục Khoá học ({filteredCourses.length})
+            <h2 className="text-xl font-bold text-[#1F1F1F] sm:text-2xl">
+              Toàn bộ Chương trình Đào tạo ({filteredCourses.length})
             </h2>
             <p className="mt-0.5 text-sm text-[#525D6A]">
-              Chương trình đào tạo được thiết kế riêng cho từng cấp bậc tại CJ Foods Việt Nam
+              Hình ảnh thực tế từ các buổi đào tạo &amp; thực địa của đội ngũ CJ Foods Việt Nam
             </p>
           </div>
 
@@ -359,9 +358,8 @@ export default async function HomePage({
           </div>
         </div>
 
-        {/* Rich Coursera Course Cards Grid */}
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredCourses.map((course) => {
+          {filteredCourses.map((course, idx) => {
             const allLessons = course.chapters.flatMap((ch) => ch.lessons);
             const totalLessons = allLessons.length;
             const doneLessons = allLessons.filter((l) => completedSet.has(l.id)).length;
@@ -373,29 +371,25 @@ export default async function HomePage({
             const attachCount = allLessons.reduce((a, l) => a + l.attachments.length, 0);
             const quizPassed = course.quizzes.some((qz) => passedQuizSet.has(qz.id));
             const flagship = isFlagship(course);
-            const coverSrc = getCourseCover(course.slug, course.category, course.thumbnailUrl);
+            const coverSrc = getCourseCover(course.slug, course.category, course.thumbnailUrl, idx);
 
             return (
               <Link
                 key={course.id}
                 href={`/courses/${course.slug}`}
-                className="group flex flex-col overflow-hidden rounded-xl border border-[#DCE3EC] bg-white shadow-xs transition-all duration-200 hover:border-[#0056D2]/50 hover:shadow-lg"
+                className="group flex flex-col overflow-hidden rounded-xl border border-[#DCE3EC] bg-white shadow-xs transition-all duration-200 hover:border-[#0056D2]/50 hover:shadow-md"
               >
-                {/* 16:9 Editorial Photography Cover */}
                 <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
                   <img
                     src={coverSrc}
                     alt={course.title}
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900/55 via-transparent to-transparent" />
-
-                  <div className="absolute left-3 top-3 flex items-center gap-1.5">
+                  <div className="absolute left-3 top-3">
                     <span className="rounded bg-white/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#0F2942] shadow-xs">
                       {course.category}
                     </span>
                   </div>
-
                   <div className="absolute right-3 top-3">
                     {quizPassed ? (
                       <span className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white shadow-xs">
@@ -409,9 +403,7 @@ export default async function HomePage({
                   </div>
                 </div>
 
-                {/* Card Body */}
                 <div className="flex flex-1 flex-col p-5">
-                  {/* Coursera Partner Attribution Row */}
                   <div className="flex items-center gap-2">
                     <div className="flex h-6 w-6 items-center justify-center rounded border border-slate-200 bg-white p-0.5">
                       <img src="/cj-logo.svg" alt="CJ Foods" className="h-4 w-auto" />
@@ -429,7 +421,6 @@ export default async function HomePage({
                     {course.description}
                   </p>
 
-                  {/* Coursera Rating & Metadata Row */}
                   <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#525D6A]">
                     <span className="inline-flex items-center gap-1 font-bold text-[#1F1F1F]">
                       <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
@@ -452,7 +443,6 @@ export default async function HomePage({
                     )}
                   </div>
 
-                  {/* Progress Footer */}
                   <div className="mt-4 border-t border-slate-100 pt-3">
                     <div className="mb-1.5 flex items-center justify-between text-xs">
                       <span className="font-medium text-[#525D6A]">
@@ -473,27 +463,6 @@ export default async function HomePage({
               </Link>
             );
           })}
-        </div>
-      </section>
-
-      {/* Bottom Coursera Enterprise CTA Banner */}
-      <section className="bg-[#0F2942] text-white">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 py-10 sm:flex-row sm:px-6">
-          <div>
-            <h2 className="font-serif text-2xl font-bold tracking-tight">
-              Sẵn sàng chuẩn hóa năng lực đội ngũ kinh doanh?
-            </h2>
-            <p className="mt-1.5 text-sm text-blue-100">
-              Hoàn thành bài giảng, vượt qua bài đánh giá ≥ 80% và nhận chứng chỉ điện tử có mã QR xác thực từ CJ Foods Sales Academy.
-            </p>
-          </div>
-          <Link
-            href={user ? "/my-learning" : "/login"}
-            className="inline-flex shrink-0 items-center gap-2 rounded-md bg-white px-6 py-3 text-sm font-bold text-[#0056D2] transition hover:bg-blue-50"
-          >
-            {user ? "Xem lộ trình học tập" : "Đăng nhập ngay"}
-            <ArrowRight className="h-4 w-4" />
-          </Link>
         </div>
       </section>
     </div>
