@@ -38,19 +38,19 @@ export function CertificateQrCode({ certCode }: CertificateQrCodeProps) {
       target="_blank"
       rel="noopener noreferrer"
       title={`Quét QR để xác thực: ${verifyUrl}`}
-      className="group flex flex-col items-center gap-1 rounded-lg border border-slate-200 bg-white p-1.5 shadow-2xs transition hover:border-[#0056D2]"
+      className="group flex flex-col items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-1 shadow-2xs transition hover:border-[#0056D2]"
     >
       {dataUrl ? (
         <img
           src={dataUrl}
           alt={`QR xác thực chứng chỉ ${certCode}`}
-          className="h-14 w-14 sm:h-16 sm:w-16"
+          className="h-11 w-11 sm:h-12 sm:w-12"
         />
       ) : (
-        <div className="h-14 w-14 animate-pulse rounded bg-slate-100 sm:h-16 sm:w-16" />
+        <div className="h-11 w-11 animate-pulse rounded bg-slate-100 sm:h-12 sm:w-12" />
       )}
-      <span className="text-[9px] font-semibold tracking-tight text-slate-400 group-hover:text-[#0056D2]">
-        Quét xác thực
+      <span className="text-[8px] font-semibold leading-none tracking-tight text-slate-400 group-hover:text-[#0056D2]">
+        Xác thực QR
       </span>
     </a>
   );
