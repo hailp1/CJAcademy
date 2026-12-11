@@ -10,6 +10,14 @@ export interface CertificateTemplateProps {
   printable?: boolean;
 }
 
+function splitCourseTitle(raw: string): { main: string; sub: string | null } {
+  const match = raw.match(/^(.*?)\s*(\([^()]+\))\s*$/);
+  if (match && match[1].trim()) {
+    return { main: match[1].trim(), sub: match[2].trim() };
+  }
+  return { main: raw, sub: null };
+}
+
 export function CertificateTemplate({
   learnerName,
   team,
@@ -19,119 +27,136 @@ export function CertificateTemplate({
   score,
   printable = true,
 }: CertificateTemplateProps) {
+  const { main: courseMain, sub: courseSub } = splitCourseTitle(courseTitle);
+
   return (
     <div
       className={`${
         printable ? "cj-certificate-print-root " : ""
-      }relative overflow-hidden rounded-2xl border-[10px] border-[#0F2942] bg-white p-6 shadow-xl sm:p-12 print:rounded-none print:border-[8px] print:shadow-none`}
+      }relative overflow-hidden rounded-2xl border-[10px] border-[#0F2942] bg-white p-6 shadow-xl sm:p-10 print:rounded-none print:border-[8px] print:shadow-none`}
     >
-        {/* Inner Gold Academic Frame */}
-        <div className="pointer-events-none absolute inset-2.5 rounded-lg border-2 border-amber-400/70" />
-        <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#0056D2]/5" />
-        <div className="pointer-events-none absolute -bottom-20 -left-20 h-56 w-56 rounded-full bg-amber-500/10" />
+      {/* Inner Gold Academic Frame */}
+      <div className="pointer-events-none absolute inset-2.5 rounded-lg border-2 border-amber-400/70" />
+      <div className="pointer-events-none absolute -right-20 -top-20 h-52 w-52 rounded-full bg-[#0056D2]/5" />
+      <div className="pointer-events-none absolute -bottom-20 -left-20 h-52 w-52 rounded-full bg-amber-500/10" />
 
-        <div className="relative z-10">
-          {/* Header */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
-            <div className="flex items-center gap-3">
-              <img src="/cj-logo.svg" alt="CJ Foods" className="h-11 w-auto" />
-              <div>
-                <div className="text-xl font-extrabold tracking-tight text-[#0F2942]">
-                  Foods <span className="text-[#0056D2]">Academy</span>
-                </div>
-                <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500">
-                  CJ Foods Việt Nam
-                </div>
+      <div className="relative z-10">
+        {/* 01. Header */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <div className="flex items-center gap-3">
+            <img src="/cj-logo.svg" alt="CJ Foods" className="h-10 w-auto" />
+            <div>
+              <div className="text-lg font-extrabold tracking-tight text-[#0F2942]">
+                Foods <span className="text-[#0056D2]">Academy</span>
               </div>
-            </div>
-
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-extrabold tracking-wide text-amber-800">
-              <Award className="h-4 w-4 text-amber-600" />
-              CHỨNG NHẬN HOÀN THÀNH
+              <div className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                CJ Foods Việt Nam
+              </div>
             </div>
           </div>
 
-          {/* Body */}
-          <div className="py-8 text-center sm:py-10">
-            <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-slate-400">
-              Certificate of Completion
-            </p>
-            <p className="mt-4 text-sm font-medium text-slate-500">
-              Trân trọng chứng nhận học viên
-            </p>
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-extrabold tracking-wide text-amber-800">
+            <Award className="h-4 w-4 text-amber-600" />
+            CHỨNG NHẬN HOÀN THÀNH
+          </div>
+        </div>
 
-            <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[#0F2942] sm:text-4xl">
-              {learnerName}
-            </h1>
+        {/* 02. Content Hierarchy */}
+        <div className="py-7 text-center sm:py-9">
+          <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-slate-400">
+            Certificate of Completion
+          </p>
 
-            <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-slate-100 px-4 py-1 text-xs font-bold text-slate-700">
-              <span>Team / Bộ phận:</span>
-              <span className="text-[#0056D2]">{team}</span>
-            </div>
+          <p className="mt-4 text-xs font-medium uppercase tracking-wider text-slate-500">
+            Trân trọng chứng nhận học viên
+          </p>
 
-            <p className="mt-6 text-sm text-slate-600">
-              Đã hoàn thành xuất sắc chương trình đào tạo nội bộ
-            </p>
+          {/* Second strongest focal point: Learner Name */}
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[#0F2942] sm:text-4xl">
+            {learnerName}
+          </h1>
 
-            <h2 className="mx-auto mt-2 max-w-2xl text-xl font-extrabold leading-snug text-[#0056D2] sm:text-2xl">
-              {courseTitle}
+          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-1 text-xs font-semibold text-slate-700">
+            <span>Team / Bộ phận:</span>
+            <span className="font-bold text-[#0056D2]">{team}</span>
+          </div>
+
+          <p className="mt-6 text-xs text-slate-500 sm:text-sm">
+            Đã hoàn thành xuất sắc chương trình đào tạo nội bộ
+          </p>
+
+          {/* Balanced Course Title (EN main + VI subtitle in parentheses) */}
+          <div className="mx-auto mt-2 max-w-2xl">
+            <h2 className="text-lg font-bold leading-snug text-[#0056D2] sm:text-xl">
+              {courseMain}
             </h2>
-
-            {typeof score === "number" && (
-              <div className="mt-6 inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-700 sm:text-sm">
-                <ShieldCheck className="h-5 w-5" />
-                Kết quả đánh giá: {score}% (ĐẠT CHUẨN)
-              </div>
+            {courseSub && (
+              <p className="mt-1 text-xs font-medium text-slate-500 sm:text-sm">
+                {courseSub}
+              </p>
             )}
           </div>
 
-          {/* Footer: 2 Symmetrical E-Signature Columns */}
-          <div className="mt-6 border-t border-slate-200 pt-7">
-            <div className="mx-auto grid max-w-2xl grid-cols-1 gap-8 sm:grid-cols-2">
-              {/* Signature 1: Lê Phúc Hải */}
-              <div className="flex flex-col items-center text-center">
-                <div className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>Signed • {issuedDate}</span>
-                </div>
-                <div className="mt-3 w-52 border-t border-slate-300 pt-2 text-sm font-extrabold text-[#0F2942]">
-                  Lê Phúc Hải
-                </div>
-                <div className="text-[11px] font-medium text-slate-500">
-                  Head of Sales Academy
-                </div>
-              </div>
+          {typeof score === "number" && (
+            <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-xs font-bold text-emerald-700">
+              <ShieldCheck className="h-4 w-4" />
+              Kết quả đánh giá: {score}% (ĐẠT CHUẨN)
+            </div>
+          )}
+        </div>
 
-              {/* Signature 2: Nguyễn Tuấn Đạt */}
-              <div className="flex flex-col items-center text-center">
-                <div className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>Signed • {issuedDate}</span>
-                </div>
-                <div className="mt-3 w-52 border-t border-slate-300 pt-2 text-sm font-extrabold text-[#0F2942]">
-                  Nguyễn Tuấn Đạt
-                </div>
-                <div className="text-[11px] font-medium text-slate-500">
-                  Head of Sales Strategy
-                </div>
+        {/* 03. Compact Symmetrical Signatures */}
+        <div className="mt-2 border-t border-slate-200 pt-5">
+          <div className="mx-auto grid max-w-xl grid-cols-2 gap-6 sm:gap-12">
+            {/* Signer 1 */}
+            <div className="flex flex-col items-center text-center">
+              <div className="flex h-12 items-center justify-center">
+                <span className="inline-flex items-center gap-1 rounded border border-emerald-200/80 bg-emerald-50/70 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                  <CheckCircle2 className="h-3 w-3" />
+                  Signed • {issuedDate}
+                </span>
+              </div>
+              <div className="w-40 border-t border-slate-300 pt-1.5 text-xs font-bold text-[#0F2942] sm:w-44">
+                Lê Phúc Hải
+              </div>
+              <div className="text-[10px] font-medium text-slate-500">
+                Head of Sales Academy
               </div>
             </div>
 
-            {/* Bottom Metadata Bar */}
-            <div className="mt-7 flex flex-col items-center justify-between gap-2 border-t border-slate-100 pt-4 text-[11px] text-slate-500 sm:flex-row">
-              <div>
-                Ngày cấp bằng: <strong className="text-slate-800">{issuedDate}</strong>
+            {/* Signer 2 */}
+            <div className="flex flex-col items-center text-center">
+              <div className="flex h-12 items-center justify-center">
+                <span className="inline-flex items-center gap-1 rounded border border-emerald-200/80 bg-emerald-50/70 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                  <CheckCircle2 className="h-3 w-3" />
+                  Signed • {issuedDate}
+                </span>
               </div>
-              <div className="inline-flex items-center gap-1.5 font-bold text-[#0F2942]">
-                <Award className="h-3.5 w-3.5 text-amber-600" />
-                SE - CJ Foods VN • Sales Excellence &amp; Capability
+              <div className="w-40 border-t border-slate-300 pt-1.5 text-xs font-bold text-[#0F2942] sm:w-44">
+                Nguyễn Tuấn Đạt
               </div>
-              <div className="font-mono text-[10px] text-slate-400">
-                Mã xác thực: {certCode}
+              <div className="text-[10px] font-medium text-slate-500">
+                Head of Sales Strategy
               </div>
             </div>
           </div>
+
+          {/* 04. Unified Footer Bar */}
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-4 py-2 text-[11px] text-slate-500">
+            <span>
+              Ngày cấp: <strong className="text-slate-700">{issuedDate}</strong>
+            </span>
+            <span className="text-slate-300">•</span>
+            <span>
+              Đơn vị cấp: <strong className="text-[#0F2942]">SE - CJ Foods VN</strong>
+            </span>
+            <span className="text-slate-300">•</span>
+            <span className="font-mono text-[10px] text-slate-500">
+              Mã xác thực: {certCode}
+            </span>
+          </div>
         </div>
       </div>
-      );
+    </div>
+  );
 }
