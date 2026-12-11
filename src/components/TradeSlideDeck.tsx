@@ -623,6 +623,7 @@ interface TradeSlideDeckProps {
   onOpenLab: () => void;
   onOpenAttachments: () => void;
   attachmentCount: number;
+  onSlideChange?: (slideIndex: number, totalSlides: number) => void;
 }
 
 export function TradeSlideDeck({
@@ -630,6 +631,7 @@ export function TradeSlideDeck({
   onOpenLab,
   onOpenAttachments,
   attachmentCount,
+  onSlideChange,
 }: TradeSlideDeckProps) {
   const sessionNum = detectSessionNumber(lessonTitle);
   const deck = TRADE_SLIDE_DECKS[sessionNum] || TRADE_SLIDE_DECKS[1];
@@ -637,6 +639,12 @@ export function TradeSlideDeck({
 
   const slide = deck.slides[slideIdx] || deck.slides[0];
   const total = deck.slides.length;
+
+  const goToSlide = (nextIdx: number) => {
+    const clamped = Math.max(0, Math.min(total - 1, nextIdx));
+    setSlideIdx(clamped);
+    onSlideChange?.(clamped, total);
+  };
 
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
@@ -775,7 +783,7 @@ export function TradeSlideDeck({
           <button
             type="button"
             disabled={slideIdx === 0}
-            onClick={() => setSlideIdx((i) => Math.max(0, i - 1))}
+            onClick={() => goToSlide(slideIdx - 1)}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-40"
           >
             <ChevronLeft className="h-3.5 w-3.5" /> Slide trước
@@ -787,7 +795,7 @@ export function TradeSlideDeck({
                 key={idx}
                 type="button"
                 aria-label={`Slide ${idx + 1}`}
-                onClick={() => setSlideIdx(idx)}
+                onClick={() => goToSlide(idx)}
                 className={`h-2 rounded-full transition-all ${
                   idx === slideIdx ? "w-6 bg-[#0056D2]" : "w-2 bg-slate-300 hover:bg-slate-400"
                 }`}
@@ -798,7 +806,7 @@ export function TradeSlideDeck({
           <button
             type="button"
             disabled={slideIdx === total - 1}
-            onClick={() => setSlideIdx((i) => Math.min(total - 1, i + 1))}
+            onClick={() => goToSlide(slideIdx + 1)}
             className="inline-flex items-center gap-1 rounded-lg bg-[#0056D2] px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-[#00419E] disabled:opacity-40"
           >
             Slide tiếp <ChevronRight className="h-3.5 w-3.5" />

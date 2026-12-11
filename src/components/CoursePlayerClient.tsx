@@ -135,6 +135,10 @@ export function CoursePlayerClient({
       lastSavedRef.current = savedSec;
     }
     if (activeLesson) {
+      // Touch lesson progress on open so HomePage "Continue Learning" reflects the active course
+      const savedSec = progressMap[activeLesson.id]?.watchedSec || 0;
+      saveProgress(Math.max(1, savedSec), true);
+
       setCommentsLoading(true);
       setCommentError("");
       fetch(`/api/lessons/${activeLesson.id}/comments`)
@@ -436,6 +440,11 @@ export function CoursePlayerClient({
                     attachmentCount={activeLesson.attachments.length}
                     onOpenLab={() => setActiveTab("lab")}
                     onOpenAttachments={() => setActiveTab("attachments")}
+                    onSlideChange={(idx, total) => {
+                      const totalDur = activeLesson.durationSec || 60;
+                      const sec = Math.max(1, Math.floor(totalDur * ((idx + 1) / total) * 0.75));
+                      saveProgress(sec, true);
+                    }}
                   />
                 ) : (
                   <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 shadow-lg">
