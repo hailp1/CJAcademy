@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
+import { TradeInteractiveLab } from "@/components/TradeInteractiveLab";
 import {
   CheckCircle2,
   PlayCircle,
@@ -17,6 +18,7 @@ import {
   PanelLeftOpen,
   MessageSquare,
   Send,
+  Calculator,
 } from "lucide-react";
 
 interface CommentItem {
@@ -93,7 +95,7 @@ export function CoursePlayerClient({
 
   const [activeLessonId, setActiveLessonId] = useState<string>(firstUnfinished?.id || "");
   const [progressMap, setProgressMap] = useState(initialProgressMap);
-  const [activeTab, setActiveTab] = useState<"overview" | "attachments" | "qa">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "lab" | "attachments" | "qa">("overview");
   const [seekWarning, setSeekWarning] = useState(false);
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
@@ -480,6 +482,22 @@ export function CoursePlayerClient({
                       >
                         Tổng quan bài học
                       </button>
+                      {course.slug.includes("trade-marketing") && (
+                        <button
+                          onClick={() => setActiveTab("lab")}
+                          className={`flex items-center gap-1.5 border-b-2 pb-2 text-sm font-bold transition ${
+                            activeTab === "lab"
+                              ? "border-[#0056D2] text-[#0056D2]"
+                              : "border-transparent text-slate-500 hover:text-slate-800"
+                          }`}
+                        >
+                          <Calculator className="h-4 w-4 text-[#0056D2]" />
+                          Thực hành Lab
+                          <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#0056D2]">
+                            Tương tác
+                          </span>
+                        </button>
+                      )}
                       <button
                         onClick={() => setActiveTab("attachments")}
                         className={`flex items-center gap-2 border-b-2 pb-2 text-sm font-bold transition ${
@@ -558,7 +576,25 @@ export function CoursePlayerClient({
                         <p className="border-t border-slate-100 pt-2 text-xs text-slate-400">
                           Giảng viên: {course.instructor}
                         </p>
+                        {course.slug.includes("trade-marketing") && (
+                          <div className="pt-2">
+                            <button
+                              type="button"
+                              onClick={() => setActiveTab("lab")}
+                              className="inline-flex items-center gap-2 rounded-lg bg-[#F0F6FF] px-4 py-2 text-xs font-bold text-[#0056D2] transition hover:bg-blue-100"
+                            >
+                              <Calculator className="h-4 w-4" />
+                              Mở Phòng Thực hành Lab &amp; Kiểm tra nhanh →
+                            </button>
+                          </div>
+                        )}
                       </div>
+                    ) : activeTab === "lab" ? (
+                      <TradeInteractiveLab
+                        key={activeLesson.id}
+                        courseSlug={course.slug}
+                        lessonTitle={activeLesson.title}
+                      />
                     ) : activeTab === "attachments" ? (
                       activeLesson.attachments.length === 0 ? (
                         <p className="text-sm text-slate-500">
