@@ -3,106 +3,269 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { getJobRoleLabel } from "@/lib/roles";
+import { ensureCertificateTable } from "@/lib/certificates";
 import {
-  Award,
-  BookOpen,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  Play,
-  Target,
-  UserCheck,
-} from "lucide-react";
+  MyLearningClient,
+  type MyCertificateItem,
+  type RoadmapCourseCard,
+} from "@/components/MyLearningClient";
+import { BookOpen, UserCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
+
+function getCourseCover(slug: string, category: string, thumbnailUrl: string | null): string {
+  if (thumbnailUrl) return thumbnailUrl;
+  const s = slug.toLowerCase();
+  const c = category.toLowerCase();
+  if (s.includes("ngay-ban-hang-thanh-cong")) return "/images/cover-nvbh.jpg";
+  if (s.includes("trade-marketing") || c.includes("trade")) return "/images/cj-team-2.jpg";
+  if (s.includes("ai-transformation") || c.includes("ai")) return "/images/cj-team-4.jpg";
+  if (s.includes("coaching") || c.includes("coaching") || c.includes("quản lý")) return "/images/cj-team-8.jpg";
+  if (s.includes("san-pham")) return "/images/cj-team-3.jpg";
+  if (s.includes("kpi")) return "/images/cj-team-5.jpg";
+  return "/images/cj-team-1.jpg";
+}
+
+function parseDeadlineStatus(dueDate: string | null): {
+  status: "OVERDUE" | "URGENT" | "NORMAL" | null;
+  daysLeft: number | null;
+} {
+  if (!dueDate) return { status: null, daysLeft: null };
+  // Support YYYY-MM-DD or DD/MM/YYYY
+  let target: Date | null = null;
+  if (/^\d{4}-\d{2}-\d{2}/.test(dueDate)) {
+    target = new Date(dueDate);
+  } else {
+    const m = dueDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (m) {
+      target = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+    }
+  }
+  if (!target || Number.isNaN(target.getTime())) {
+    return { status: "NORMAL", daysLeft: null };
+  }
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  target.setHours(0, 0, 0, 0);
+  const diffDays = Math.ceil((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDays < 0) return { status: "OVERDUE", daysLeft: diffDays };
+  if (diffDays <= 7) return { status: "URGENT", daysLeft: diffDays };
+  return { status: "NORMAL", daysLeft: diffDays };
+}
 
 export default async function MyLearningPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const assignments = await prisma.courseAssignment.findMany({
-    where: {
-      OR: [
-        { targetType: "ROLE", targetRole: user.jobRole },
-        { targetType: "USER", userId: user.id },
-      ],
-    },
-    include: {
-      course: {
-        include: {
+  await ensureCertificateTable();
+
+  const [assignments, allProgress, allAttempts, allPublishedCourses, userCertificates] =
+    await Promise.all([
+      prisma.courseAssignment.findMany({
+        where: {
+          OR: [
+            { targetType: "ROLE", targetRole: user.jobRole },
+            { targetType: "USER", userId: user.id },
+          ],
+        },
+        select: {
+          id: true,
+          courseId: true,
+          targetType: true,
+          targetRole: true,
+          isRequired: true,
+          dueDate: true,
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.lessonProgress.findMany({
+        where: { userId: user.id },
+        select: {
+          lessonId: true,
+          isCompleted: true,
+          maxWatchedSec: true,
+          lastWatchedAt: true,
+        },
+        orderBy: { lastWatchedAt: "desc" },
+      }),
+      prisma.quizAttempt.findMany({
+        where: { userId: user.id },
+        select: {
+          quizId: true,
+          score: true,
+          passed: true,
+        },
+        orderBy: { score: "desc" },
+      }),
+      prisma.course.findMany({
+        where: { isPublished: true },
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          category: true,
+          thumbnailUrl: true,
           chapters: {
-            include: {
+            orderBy: { orderIndex: "asc" },
+            select: {
+              id: true,
+              title: true,
               lessons: {
-                include: {
-                  progress: { where: { userId: user.id } },
-                },
+                orderBy: { orderIndex: "asc" },
+                select: { id: true, title: true },
               },
             },
           },
           quizzes: {
-            include: {
-              attempts: {
-                where: { userId: user.id },
-                orderBy: { score: "desc" },
-              },
-            },
+            select: { id: true },
           },
         },
-      },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+      }),
+      prisma.certificate.findMany({
+        where: {
+          OR: [{ userId: user.id }, { learnerName: user.name }],
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+    ]);
 
-  // Deduplicate by courseId (prefer USER-specific assignment if both ROLE & USER exist)
-  const byCourse = new Map<string, typeof assignments[number]>();
-  for (const a of assignments) {
-    const prev = byCourse.get(a.courseId);
-    if (!prev || a.targetType === "USER") {
-      byCourse.set(a.courseId, a);
+  const progressByLesson = new Map(allProgress.map((p) => [p.lessonId, p]));
+  const bestAttemptByQuiz = new Map<string, { score: number; passed: boolean }>();
+  for (const a of allAttempts) {
+    if (!bestAttemptByQuiz.has(a.quizId)) {
+      bestAttemptByQuiz.set(a.quizId, { score: a.score, passed: a.passed });
     }
   }
 
-  const roadmapItems = Array.from(byCourse.values()).map((a) => {
-    const lessons = a.course.chapters.flatMap((ch) => ch.lessons);
-    const completedLessons = lessons.filter((l) => l.progress[0]?.isCompleted).length;
-    const totalLessons = lessons.length;
-    const progressPct = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
-    const watchMin = Math.round(
-      lessons.reduce((acc, l) => acc + (l.progress[0]?.maxWatchedSec || 0), 0) / 60
+  const courseById = new Map(allPublishedCourses.map((c) => [c.id, c]));
+
+  // Deduplicate assignments by courseId (prefer USER-specific assignment)
+  const assignmentByCourse = new Map<string, (typeof assignments)[number]>();
+  for (const a of assignments) {
+    const prev = assignmentByCourse.get(a.courseId);
+    if (!prev || a.targetType === "USER") {
+      assignmentByCourse.set(a.courseId, a);
+    }
+  }
+
+  const buildCard = (
+    course: (typeof allPublishedCourses)[number],
+    assignment?: (typeof assignments)[number]
+  ): RoadmapCourseCard => {
+    const lessons = course.chapters.flatMap((ch) =>
+      ch.lessons.map((l) => ({ ...l, chapterTitle: ch.title }))
     );
-    const quiz = a.course.quizzes[0] ?? null;
-    const bestAttempt = quiz?.attempts[0] ?? null;
-    const passed = Boolean(bestAttempt?.passed);
+    const totalLessons = lessons.length;
+    const completedLessons = lessons.filter((l) => progressByLesson.get(l.id)?.isCompleted).length;
+    const progressPct =
+      totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+    const watchMin = Math.round(
+      lessons.reduce((acc, l) => acc + (progressByLesson.get(l.id)?.maxWatchedSec || 0), 0) / 60
+    );
+
+    const nextLesson =
+      lessons.find((l) => !progressByLesson.get(l.id)?.isCompleted) || lessons[0] || null;
+
+    let bestScore: number | null = null;
+    let passed = false;
+    for (const qz of course.quizzes) {
+      const att = bestAttemptByQuiz.get(qz.id);
+      if (att) {
+        if (bestScore === null || att.score > bestScore) bestScore = att.score;
+        if (att.passed) passed = true;
+      }
+    }
+
+    const isCompletedCourse =
+      passed || (totalLessons > 0 && progressPct === 100 && course.quizzes.length === 0);
+
+    const { status: deadlineStatus, daysLeft } = parseDeadlineStatus(
+      assignment?.dueDate ?? null
+    );
 
     return {
-      assignmentId: a.id,
-      targetType: a.targetType,
-      targetRole: a.targetRole,
-      isRequired: a.isRequired,
-      dueDate: a.dueDate,
-      course: a.course,
+      courseId: course.id,
+      slug: course.slug,
+      title: course.title,
+      category: course.category,
+      coverSrc: getCourseCover(course.slug, course.category, course.thumbnailUrl),
+      sourceType: assignment
+        ? assignment.isRequired
+          ? "REQUIRED_ASSIGNMENT"
+          : "RECOMMENDED_ASSIGNMENT"
+        : "SELF_ENROLLED",
+      targetLabel: assignment
+        ? assignment.targetType === "ROLE"
+          ? `Nhóm vai trò: ${assignment.targetRole}`
+          : "Gán riêng cá nhân"
+        : "Tự học mở rộng",
+      dueDate: assignment?.dueDate ?? null,
+      deadlineStatus,
+      daysLeft,
       completedLessons,
       totalLessons,
       progressPct,
       watchMin,
-      quiz,
-      bestAttempt,
+      nextLessonTitle: nextLesson ? nextLesson.title : null,
+      bestScore,
       passed,
+      isCompletedCourse,
     };
-  });
+  };
 
-  const totalAssigned = roadmapItems.length;
-  const completedCourses = roadmapItems.filter((r) => r.passed || (r.totalLessons > 0 && r.progressPct === 100 && !r.quiz)).length;
-  const certificatesCount = roadmapItems.filter((r) => r.passed).length;
+  const assignedItems: RoadmapCourseCard[] = Array.from(assignmentByCourse.values())
+    .map((a) => {
+      const c = courseById.get(a.courseId);
+      return c ? buildCard(c, a) : null;
+    })
+    .filter((x): x is RoadmapCourseCard => x !== null)
+    .sort((a, b) => {
+      const urgencyRank = (s: RoadmapCourseCard["deadlineStatus"]) =>
+        s === "OVERDUE" ? 0 : s === "URGENT" ? 1 : 2;
+      const ua = urgencyRank(a.deadlineStatus);
+      const ub = urgencyRank(b.deadlineStatus);
+      if (ua !== ub) return ua - ub;
+      if (a.sourceType !== b.sourceType) {
+        return a.sourceType === "REQUIRED_ASSIGNMENT" ? -1 : 1;
+      }
+      return b.progressPct - a.progressPct;
+    });
+
+  // Self-enrolled courses: user watched at least 1 lesson or attempted quiz outside assigned list
+  const selfEnrolledItems: RoadmapCourseCard[] = allPublishedCourses
+    .filter((c) => {
+      if (assignmentByCourse.has(c.id)) return false;
+      const hasProg = c.chapters.some((ch) =>
+        ch.lessons.some((l) => progressByLesson.has(l.id))
+      );
+      const hasAtt = c.quizzes.some((q) => bestAttemptByQuiz.has(q.id));
+      return hasProg || hasAtt;
+    })
+    .map((c) => buildCard(c));
+
+  const certificates: MyCertificateItem[] = userCertificates.map((cert) => ({
+    id: cert.id,
+    certCode: cert.certCode,
+    courseTitle: cert.courseTitle,
+    team: cert.team,
+    issuedDate: cert.issuedDate,
+    score: cert.score,
+    haiApprovedAt: cert.haiApprovedAt,
+    datApprovedAt: cert.datApprovedAt,
+    courseSlug: cert.courseId ? courseById.get(cert.courseId)?.slug ?? null : null,
+  }));
+
+  const totalAssigned = assignedItems.length;
+  const completedAssignedCount = assignedItems.filter((r) => r.isCompletedCourse).length;
   const avgProgress =
     totalAssigned > 0
-      ? Math.round(roadmapItems.reduce((s, r) => s + r.progressPct, 0) / totalAssigned)
+      ? Math.round(assignedItems.reduce((s, r) => s + r.progressPct, 0) / totalAssigned)
       : 0;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       {/* Learning Profile Header */}
-      <div className="mb-8 rounded-2xl border border-slate-200 bg-gradient-to-r from-[#0F2942] to-[#173B5E] p-6 text-white shadow-sm sm:p-8">
+      <div className="mb-7 rounded-2xl border border-slate-200 bg-gradient-to-r from-[#0F2942] to-[#173B5E] p-6 text-white shadow-sm sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-blue-100">
@@ -125,126 +288,41 @@ export default async function MyLearningPage() {
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl bg-white/10 p-4 backdrop-blur-xs">
-            <p className="text-xs font-semibold uppercase tracking-wide text-blue-200">Khóa được gán</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-blue-200">
+              Khóa được gán
+            </p>
             <p className="mt-1 text-2xl font-extrabold">{totalAssigned}</p>
           </div>
           <div className="rounded-xl bg-white/10 p-4 backdrop-blur-xs">
-            <p className="text-xs font-semibold uppercase tracking-wide text-blue-200">Đã hoàn thành</p>
-            <p className="mt-1 text-2xl font-extrabold text-emerald-300">{completedCourses}/{totalAssigned}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-blue-200">
+              Đã hoàn thành
+            </p>
+            <p className="mt-1 text-2xl font-extrabold text-emerald-300">
+              {completedAssignedCount}/{totalAssigned}
+            </p>
           </div>
           <div className="rounded-xl bg-white/10 p-4 backdrop-blur-xs">
-            <p className="text-xs font-semibold uppercase tracking-wide text-blue-200">Tiến độ trung bình</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-blue-200">
+              Tiến độ lộ trình
+            </p>
             <p className="mt-1 text-2xl font-extrabold">{avgProgress}%</p>
           </div>
           <div className="rounded-xl bg-white/10 p-4 backdrop-blur-xs">
-            <p className="text-xs font-semibold uppercase tracking-wide text-blue-200">Chứng chỉ đạt được</p>
-            <p className="mt-1 text-2xl font-extrabold text-amber-300">{certificatesCount}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-blue-200">
+              Chứng chỉ đã lưu
+            </p>
+            <p className="mt-1 text-2xl font-extrabold text-amber-300">{certificates.length}</p>
           </div>
         </div>
       </div>
 
-      {/* Assigned Courses Roadmap */}
-      <div className="mb-4 flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-extrabold text-[#0F2942]">
-            Lộ trình Khóa học &amp; Báo cáo Tiến độ ({user.jobRole})
-          </h2>
-          <p className="text-sm text-slate-600">
-            Bao gồm các khóa học được Admin gán cho nhóm vai trò <strong>{user.jobRole}</strong> và các khóa chỉ định riêng cho bạn.
-          </p>
-        </div>
-      </div>
-
-      {roadmapItems.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <Target className="mx-auto h-10 w-10 text-slate-400" />
-          <h3 className="mt-3 text-base font-bold text-slate-800">
-            Chưa có khóa học nào được gán cho hồ sơ {user.jobRole}
-          </h3>
-          <p className="mt-1 text-sm text-slate-500">
-            Bạn vẫn có thể chủ động học tất cả khóa học trong Danh mục khóa học, hoặc liên hệ SE - CJ Foods VN để gán lộ trình.
-          </p>
-          <Link
-            href="/"
-            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#0056D2] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00419E]"
-          >
-            Khám phá khóa học
-          </Link>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {roadmapItems.map((item) => (
-            <div
-              key={item.assignmentId}
-              className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:flex-row sm:items-center"
-            >
-              <div className="flex-1">
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                      item.isRequired ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    {item.isRequired ? "Bắt buộc" : "Khuyến khích"}
-                  </span>
-                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-[#0056D2]">
-                    {item.targetType === "ROLE" ? `Nhóm vai trò: ${item.targetRole}` : "Gán riêng cá nhân"}
-                  </span>
-                  {item.dueDate && (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700">
-                      <Calendar className="h-3.5 w-3.5" />
-                      Hạn: {item.dueDate}
-                    </span>
-                  )}
-                </div>
-                <h3 className="text-lg font-bold text-[#0F2942]">{item.course.title}</h3>
-                <p className="mt-1 text-xs text-slate-500">
-                  {item.course.category} • {item.completedLessons}/{item.totalLessons} bài học • Đã xem {item.watchMin} phút
-                </p>
-
-                <div className="mt-3 flex items-center gap-3">
-                  <div className="h-2 w-48 overflow-hidden rounded-full bg-slate-200">
-                    <div
-                      className="h-full rounded-full bg-[#0056D2]"
-                      style={{ width: `${item.progressPct}%` }}
-                    />
-                  </div>
-                  <span className="text-xs font-bold text-[#0F2942]">{item.progressPct}%</span>
-                  {item.bestAttempt && (
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${
-                        item.passed ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
-                      }`}
-                    >
-                      {item.passed ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
-                      Quiz: {item.bestAttempt.score}%
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href={`/courses/${item.course.slug}/learn`}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0056D2] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#00419E]"
-                >
-                  <Play className="h-4 w-4" />
-                  {item.progressPct > 0 ? "Học tiếp" : "Bắt đầu học"}
-                </Link>
-                {item.passed && (
-                  <Link
-                    href={`/courses/${item.course.slug}/certificate`}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-100"
-                  >
-                    <Award className="h-4 w-4" />
-                    Chứng chỉ
-                  </Link>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {/* Coursera My Learning Tabs & Roadmap */}
+      <MyLearningClient
+        jobRole={user.jobRole}
+        assignedItems={assignedItems}
+        selfEnrolledItems={selfEnrolledItems}
+        certificates={certificates}
+      />
     </div>
   );
 }
