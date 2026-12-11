@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -16,6 +16,7 @@ import {
   X,
   ShieldCheck,
   HardDrive,
+  Bell,
 } from "lucide-react";
 
 interface AdminShellProps {
@@ -43,10 +44,26 @@ export function AdminShell({ user, children }: AdminShellProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [pendingApprovals, setPendingApprovals] = useState(0);
 
   const activeTab = pathname.startsWith("/admin/courses/")
     ? "courses"
     : searchParams.get("tab") || "overview";
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/notifications")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!cancelled && typeof d?.pendingApprovalsCount === "number") {
+          setPendingApprovals(d.pendingApprovalsCount);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, activeTab]);
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST", cache: "no-store" });
@@ -93,14 +110,21 @@ export function AdminShell({ user, children }: AdminShellProps) {
                   key={item.id}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                  className={`flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
                     isActive
                       ? "bg-[#0056D2] text-white shadow-sm"
                       : "text-slate-300 hover:bg-white/10 hover:text-white"
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
+                  <span className="flex items-center gap-3">
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </span>
+                  {item.id === "attempts" && pendingApprovals > 0 && (
+                    <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                      {pendingApprovals}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -173,7 +197,16 @@ export function AdminShell({ user, children }: AdminShellProps) {
               CJ Foods Việt Nam • Hệ thống Quản trị Đào tạo (LMS)
             </span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            {pendingApprovals > 0 && (
+              <Link
+                href="/admin?tab=attempts"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 transition hover:bg-amber-100"
+              >
+                <Bell className="h-3.5 w-3.5 text-amber-600" />
+                <span>{pendingApprovals} bằng chờ duyệt</span>
+              </Link>
+            )}
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"

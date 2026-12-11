@@ -1,12 +1,17 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { ensureCertificateTable } from "@/lib/certificates";
 
 export async function GET() {
   try {
     const user = await getCurrentUser();
     if (!user) {
-      return NextResponse.json({ notifications: [], unreadCount: 0 });
+      return NextResponse.json({
+        notifications: [],
+        unreadCount: 0,
+        pendingApprovalsCount: 0,
+      });
     }
 
     const assignments = await prisma.courseAssignment.findMany({
@@ -70,12 +75,39 @@ export async function GET() {
       }
     }
 
+    // Pending certificate approvals for hailp / datnt (or other admins)
+    let pendingApprovalsCount = 0;
+    if (user.role === "ADMIN") {
+      await ensureCertificateTable();
+      const email = user.email.toLowerCase();
+      if (email === "hailp") {
+        pendingApprovalsCount = await prisma.certificate.count({
+          where: { haiApprovedAt: null },
+        });
+      } else if (email === "datnt") {
+        pendingApprovalsCount = await prisma.certificate.count({
+          where: { datApprovedAt: null },
+        });
+      } else {
+        pendingApprovalsCount = await prisma.certificate.count({
+          where: {
+            OR: [{ haiApprovedAt: null }, { datApprovedAt: null }],
+          },
+        });
+      }
+    }
+
     return NextResponse.json({
       notifications,
-      unreadCount: notifications.length,
+      unreadCount: notifications.length + (pendingApprovalsCount > 0 ? 1 : 0),
+      pendingApprovalsCount,
     });
   } catch (err) {
     console.error("GET notifications error:", err);
-    return NextResponse.json({ notifications: [], unreadCount: 0 });
+    return NextResponse.json({
+      notifications: [],
+      unreadCount: 0,
+      pendingApprovalsCount: 0,
+    });
   }
 }

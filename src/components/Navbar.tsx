@@ -33,6 +33,7 @@ export function Navbar({ user }: NavbarProps) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [exploreOpen, setExploreOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
   const notifRef = useRef<HTMLDivElement>(null);
   const exploreRef = useRef<HTMLDivElement>(null);
 
@@ -44,8 +45,11 @@ export function Navbar({ user }: NavbarProps) {
     fetch("/api/notifications")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!cancelled && data?.notifications) {
-          setNotifications(data.notifications);
+        if (!cancelled && data) {
+          if (data.notifications) setNotifications(data.notifications);
+          if (typeof data.pendingApprovalsCount === "number") {
+            setPendingApprovalsCount(data.pendingApprovalsCount);
+          }
         }
       })
       .catch(() => {});
@@ -264,15 +268,29 @@ export function Navbar({ user }: NavbarProps) {
                   className="relative rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
                 >
                   <Bell className="h-4 w-4" />
-                  {notifications.length > 0 && (
+                  {(notifications.length > 0 || pendingApprovalsCount > 0) && (
                     <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
-                      {notifications.length}
+                      {notifications.length + pendingApprovalsCount}
                     </span>
                   )}
                 </button>
 
                 {notifOpen && (
                   <div className="absolute right-0 mt-2 w-80 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl z-50">
+                    {pendingApprovalsCount > 0 && (
+                      <Link
+                        href="/admin?tab=attempts"
+                        onClick={() => setNotifOpen(false)}
+                        className="block border-b border-amber-200 bg-amber-50 px-4 py-3 transition hover:bg-amber-100"
+                      >
+                        <div className="text-xs font-bold text-amber-900">
+                          Yêu cầu phê duyệt chứng chỉ ({pendingApprovalsCount})
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-amber-700">
+                          Bấm để vào duyệt &amp; ký số hàng loạt →
+                        </div>
+                      </Link>
+                    )}
                     <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-4 py-2.5">
                       <span className="text-xs font-bold text-slate-800">
                         Khóa học được giao ({notifications.length})
@@ -286,7 +304,7 @@ export function Navbar({ user }: NavbarProps) {
                       </Link>
                     </div>
                     <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
-                      {notifications.length === 0 ? (
+                      {notifications.length === 0 && pendingApprovalsCount === 0 ? (
                         <div className="px-4 py-6 text-center text-xs text-slate-500">
                           Bạn đã hoàn thành tất cả khóa học được giao!
                         </div>

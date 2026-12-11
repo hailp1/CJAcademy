@@ -243,6 +243,8 @@ export function AdminDashboardClient({
   const [issuedCerts, setIssuedCerts] = useState<IssuedCertRow[]>([]);
   const [currentApproverEmail, setCurrentApproverEmail] = useState<string>("hailp");
   const [approvingId, setApprovingId] = useState<string>("");
+  const [selectedCertIds, setSelectedCertIds] = useState<string[]>([]);
+  const [batchApproving, setBatchApproving] = useState(false);
   const [previewAttempt, setPreviewAttempt] = useState<QuizAttemptRow | null>(null);
 
   useEffect(() => {
@@ -278,6 +280,33 @@ export function AdminDashboardClient({
       }
     } finally {
       setApprovingId("");
+    }
+  }
+
+  async function handleBatchApprove() {
+    if (selectedCertIds.length === 0 || batchApproving) return;
+    setBatchApproving(true);
+    try {
+      const signerSlot: "HAI" | "DAT" = currentApproverEmail === "datnt" ? "DAT" : "HAI";
+      const res = await fetch("/api/admin/certificates/approve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          certificateIds: selectedCertIds,
+          signerSlot,
+          action: "APPROVE",
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.certificates)) {
+        const updatedMap = new Map<string, IssuedCertRow>(
+          data.certificates.map((c: IssuedCertRow) => [c.id, c])
+        );
+        setIssuedCerts((prev) => prev.map((c) => updatedMap.get(c.id) || c));
+        setSelectedCertIds([]);
+      }
+    } finally {
+      setBatchApproving(false);
     }
   }
 
@@ -1423,28 +1452,106 @@ export function AdminDashboardClient({
             </div>
           </div>
 
-          {/* Saved Issued Certificates Registry */}
+          {/* Saved Issued Certificates Registry + Batch Approval */}
           <div className="rounded-xl border border-slate-200 bg-white shadow-xs print:hidden">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
               <div>
                 <h2 className="text-base font-bold text-[#0F2942]">
                   Sổ Chứng chỉ đã cấp &amp; Lưu DB ({issuedCerts.length})
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Mỗi chứng chỉ được lưu cố định theo mã QR để tra cứu &amp; xác thực trực tuyến.
+                  Chọn nhiều chứng chỉ để duyệt &amp; ký số hàng loạt cho tài khoản đang đăng nhập ({currentApproverEmail}).
                 </p>
               </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {(() => {
+                  const isDat = currentApproverEmail === "datnt";
+                  const pendingIds = issuedCerts
+                    .filter((c) => (isDat ? !c.datApprovedAt : !c.haiApprovedAt))
+                    .map((c) => c.id);
+                  return (
+                    <>
+                      {pendingIds.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCertIds(pendingIds)}
+                          className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100"
+                        >
+                          Chọn {pendingIds.length} bằng chờ duyệt
+                        </button>
+                      )}
+                      {selectedCertIds.length > 0 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCertIds([])}
+                            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                          >
+                            Bỏ chọn
+                          </button>
+                          <button
+                            type="button"
+                            disabled={batchApproving}
+                            onClick={handleBatchApprove}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-60"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            {batchApproving
+                              ? "Đang duyệt..."
+                              : `Ký duyệt hàng loạt (${selectedCertIds.length})`}
+                          </button>
+                        </>
+                      )}
+                    </>
+                  );
+                })()}
+              </div>
             </div>
+
+            {(() => {
+              const isDat = currentApproverEmail === "datnt";
+              const pendingCount = issuedCerts.filter((c) =>
+                isDat ? !c.datApprovedAt : !c.haiApprovedAt
+              ).length;
+              if (pendingCount === 0) return null;
+              return (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50/80 px-5 py-2.5 text-xs font-semibold text-amber-900">
+                  <span>
+                    Yêu cầu phê duyệt: Tài khoản <strong>{currentApproverEmail}</strong> đang có{" "}
+                    <strong>{pendingCount}</strong> chứng chỉ chờ ký duyệt.
+                  </span>
+                </div>
+              );
+            })()}
+
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                   <tr>
-                    <th className="px-5 py-3">Mã xác thực</th>
-                    <th className="px-5 py-3">Học viên / Team</th>
-                    <th className="px-5 py-3">Khóa học</th>
-                    <th className="px-5 py-3">Ngày cấp</th>
-                    <th className="px-5 py-3">Phê duyệt &amp; Chữ ký số</th>
-                    <th className="px-5 py-3 text-right">Tra cứu QR</th>
+                    <th className="w-10 px-4 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label="Chọn tất cả chứng chỉ"
+                        checked={
+                          issuedCerts.length > 0 &&
+                          selectedCertIds.length === issuedCerts.length
+                        }
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedCertIds(issuedCerts.map((c) => c.id));
+                          } else {
+                            setSelectedCertIds([]);
+                          }
+                        }}
+                        className="h-4 w-4 rounded border-slate-300 text-[#0056D2]"
+                      />
+                    </th>
+                    <th className="px-4 py-3">Mã xác thực</th>
+                    <th className="px-4 py-3">Học viên / Team</th>
+                    <th className="px-4 py-3">Khóa học</th>
+                    <th className="px-4 py-3">Ngày cấp</th>
+                    <th className="px-4 py-3">Phê duyệt &amp; Chữ ký số</th>
+                    <th className="px-4 py-3 text-right">Tra cứu QR</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1453,9 +1560,27 @@ export function AdminDashboardClient({
                     const isDat = currentApproverEmail === "datnt";
                     const showHaiBtn = isHai || (!isHai && !isDat);
                     const showDatBtn = isDat || (!isHai && !isDat);
+                    const isChecked = selectedCertIds.includes(c.id);
                     return (
-                    <tr key={c.id} className="hover:bg-slate-50/70">
-                      <td className="px-5 py-3 font-mono text-xs font-bold text-[#0056D2]">
+                    <tr key={c.id} className={isChecked ? "bg-blue-50/50" : "hover:bg-slate-50/70"}>
+                      <td className="px-4 py-3">
+                        <input
+                          type="checkbox"
+                          aria-label={`Chọn ${c.certCode}`}
+                          checked={isChecked}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedCertIds((prev) =>
+                                prev.includes(c.id) ? prev : [...prev, c.id]
+                              );
+                            } else {
+                              setSelectedCertIds((prev) => prev.filter((id) => id !== c.id));
+                            }
+                          }}
+                          className="h-4 w-4 rounded border-slate-300 text-[#0056D2]"
+                        />
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs font-bold text-[#0056D2]">
                         {c.certCode}
                       </td>
                       <td className="px-5 py-3">
@@ -1559,7 +1684,7 @@ export function AdminDashboardClient({
                   })}
                   {issuedCerts.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-5 py-6 text-center text-xs text-slate-500">
+                      <td colSpan={7} className="px-5 py-6 text-center text-xs text-slate-500">
                         Chưa có chứng chỉ nào được lưu thủ công vào DB. Hãy bấm &ldquo;Cấp &amp; Lưu bằng vào DB&rdquo; ở trên.
                       </td>
                     </tr>

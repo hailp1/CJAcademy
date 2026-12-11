@@ -13,17 +13,22 @@ export async function POST(req: Request) {
     await ensureCertificateTable();
     const body = (await req.json()) as {
       certificateId?: string;
+      certificateIds?: string[];
       signerSlot?: "HAI" | "DAT";
       action?: "APPROVE" | "REVOKE";
     };
 
-    const certId = (body.certificateId ?? "").trim();
-    if (!certId) {
-      return NextResponse.json({ error: "Thiếu ID chứng chỉ" }, { status: 400 });
+    const ids: string[] = Array.isArray(body.certificateIds)
+      ? body.certificateIds.map((id) => String(id).trim()).filter(Boolean)
+      : body.certificateId
+      ? [String(body.certificateId).trim()]
+      : [];
+
+    if (ids.length === 0) {
+      return NextResponse.json({ error: "Vui lòng chọn ít nhất 1 chứng chỉ" }, { status: 400 });
     }
 
     const email = user.email.toLowerCase();
-    // Enforce identity-bound signing: hailp signs HAI, datnt signs DAT
     let slot: "HAI" | "DAT" | null = null;
     if (email === "hailp") {
       slot = "HAI";
@@ -54,12 +59,20 @@ export async function POST(req: Request) {
             datApprovedBy: isRevoke ? null : "Nguyễn Tuấn Đạt",
           };
 
-    const certificate = await prisma.certificate.update({
-      where: { id: certId },
+    await prisma.certificate.updateMany({
+      where: { id: { in: ids } },
       data,
     });
 
-    return NextResponse.json({ certificate });
+    const updatedList = await prisma.certificate.findMany({
+      where: { id: { in: ids } },
+    });
+
+    return NextResponse.json({
+      certificate: updatedList[0] ?? null,
+      certificates: updatedList,
+      updatedCount: updatedList.length,
+    });
   } catch (err) {
     console.error("POST /api/admin/certificates/approve error:", err);
     return NextResponse.json({ error: "Không thể duyệt ký chứng chỉ" }, { status: 500 });
