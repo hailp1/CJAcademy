@@ -145,3 +145,17 @@ model LessonComment {
   content   String
   createdAt DateTime @default(now())
 }
+
+model Certificate {
+  id          String   @id @default(cuid())
+  certCode    String   @unique
+  learnerName String
+  team        String
+  courseTitle String
+  issuedDate  String
+  score       Int?
+  courseId    String?
+  userId      String?
+  issuedBy    String   @default("SE - CJ Foods VN")
+  createdAt   DateTime @default(now())
+}

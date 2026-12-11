@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { ensureCertificateTable } from "@/lib/certificates";
 import { CertificatePrintButton } from "@/components/CertificatePrintButton";
 import { CertificateTemplate } from "@/components/CertificateTemplate";
 import { ArrowLeft } from "lucide-react";
@@ -50,6 +51,29 @@ export default async function CertificatePage({
   const certCode = `CJA-${course.slug.slice(0, 6).toUpperCase()}-${passedAttempt.id.slice(-6).toUpperCase()}`;
   const teamLabel = `${targetUser.jobRole} • ${targetUser.department}`;
   const issuedDate = new Date(passedAttempt.completedAt).toLocaleDateString("vi-VN");
+
+  // Persist issued certificate in DB so QR code verification always resolves accurately
+  await ensureCertificateTable();
+  await prisma.certificate.upsert({
+    where: { certCode },
+    update: {
+      learnerName: targetUser.name,
+      team: teamLabel,
+      courseTitle: course.title,
+      issuedDate,
+      score: passedAttempt.score,
+    },
+    create: {
+      certCode,
+      learnerName: targetUser.name,
+      team: teamLabel,
+      courseTitle: course.title,
+      issuedDate,
+      score: passedAttempt.score,
+      courseId: course.id,
+      userId: targetUser.id,
+    },
+  });
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">

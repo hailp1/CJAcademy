@@ -215,14 +215,76 @@ export function AdminDashboardClient({
   const [editingUser, setEditingUser] = useState<UserRow | null>(null);
   const [editUserPassword, setEditUserPassword] = useState("");
 
-  // Certificate Auto-Template Previewer state
+  // Certificate Auto-Template & DB Issuance state
+  interface IssuedCertRow {
+    id: string;
+    certCode: string;
+    learnerName: string;
+    team: string;
+    courseTitle: string;
+    issuedDate: string;
+    score: number | null;
+    createdAt: string;
+  }
   const [tplCourseId, setTplCourseId] = useState(courses[0]?.id || "");
   const [tplLearnerName, setTplLearnerName] = useState("Nguyễn Văn An");
   const [tplTeam, setTplTeam] = useState("SM • Kênh GT Miền Nam");
   const [tplIssuedDate, setTplIssuedDate] = useState(() =>
     new Date().toLocaleDateString("vi-VN")
   );
+  const [tplCertCode, setTplCertCode] = useState("CJA-TEMPLATE-PREVIEW");
+  const [issuingCert, setIssuingCert] = useState(false);
+  const [tplSavedMsg, setTplSavedMsg] = useState("");
+  const [issuedCerts, setIssuedCerts] = useState<IssuedCertRow[]>([]);
   const [previewAttempt, setPreviewAttempt] = useState<QuizAttemptRow | null>(null);
+
+  useEffect(() => {
+    if (activeTab !== "attempts") return;
+    fetch("/api/admin/certificates")
+      .then((r) => (r.ok ? r.json() : { certificates: [] }))
+      .then((d) => {
+        if (Array.isArray(d.certificates)) setIssuedCerts(d.certificates);
+      })
+      .catch(() => {});
+  }, [activeTab]);
+
+  async function issueCertificateToDb(andPrint = false) {
+    const courseTitle =
+      courses.find((c) => c.id === tplCourseId)?.title ||
+      "Tên khóa học CJ Foods Academy";
+    if (!tplLearnerName.trim() || !tplTeam.trim()) return;
+    setIssuingCert(true);
+    setTplSavedMsg("");
+    try {
+      const res = await fetch("/api/admin/certificates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          certCode: tplCertCode !== "CJA-TEMPLATE-PREVIEW" ? tplCertCode : undefined,
+          learnerName: tplLearnerName.trim(),
+          team: tplTeam.trim(),
+          courseTitle,
+          issuedDate: tplIssuedDate.trim() || new Date().toLocaleDateString("vi-VN"),
+          score: 100,
+          courseId: tplCourseId || null,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.certificate) {
+        setTplCertCode(data.certificate.certCode);
+        setTplSavedMsg(`Đã lưu vào DB • Mã QR: ${data.certificate.certCode}`);
+        setIssuedCerts((prev) => [
+          data.certificate,
+          ...prev.filter((c) => c.certCode !== data.certificate.certCode),
+        ]);
+        if (andPrint) {
+          setTimeout(() => window.print(), 350);
+        }
+      }
+    } finally {
+      setIssuingCert(false);
+    }
+  }
 
   const avgTeamPct =
     learners.length > 0 && totalLessons > 0
@@ -1176,21 +1238,53 @@ export function AdminDashboardClient({
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 print:hidden">
               <div>
                 <h2 className="text-base font-bold text-[#0F2942]">
-                  Mẫu Chứng Chỉ Chuẩn (Auto-Template)
+                  Mẫu Chứng Chỉ Chuẩn &amp; Cấp Bằng (Auto-Template + QR DB)
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Mẫu dùng chung cho tất cả khóa học — hệ thống tự động thay Tên khóa học, Tên học viên, Team và Ngày cấp bằng khi học viên đạt bài thi.
+                  Nhập thông tin học viên, bấm <strong>Cấp &amp; Lưu bằng vào DB</strong> để tạo mã QR xác thực thật trước khi in PDF.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0056D2] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#00419E]"
-              >
-                <Printer className="h-3.5 w-3.5" />
-                In / Lưu PDF mẫu
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={issuingCert}
+                  onClick={() => issueCertificateToDb(false)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-60"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {issuingCert ? "Đang lưu..." : "Cấp & Lưu bằng vào DB"}
+                </button>
+                <button
+                  type="button"
+                  disabled={issuingCert}
+                  onClick={() => {
+                    if (tplCertCode === "CJA-TEMPLATE-PREVIEW") {
+                      issueCertificateToDb(true);
+                    } else {
+                      window.print();
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0056D2] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#00419E] disabled:opacity-60"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  In / Lưu PDF
+                </button>
+              </div>
             </div>
+
+            {tplSavedMsg && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 print:hidden">
+                <span>✓ {tplSavedMsg}</span>
+                <a
+                  href={`/certificates/${encodeURIComponent(tplCertCode)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-bold text-[#0056D2] hover:underline"
+                >
+                  Mở link xác thực QR <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            )}
 
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
               <div>
@@ -1199,7 +1293,11 @@ export function AdminDashboardClient({
                 </label>
                 <select
                   value={tplCourseId}
-                  onChange={(e) => setTplCourseId(e.target.value)}
+                  onChange={(e) => {
+                    setTplCourseId(e.target.value);
+                    setTplCertCode("CJA-TEMPLATE-PREVIEW");
+                    setTplSavedMsg("");
+                  }}
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-[#0056D2] focus:bg-white"
                 >
                   {courses.map((c) => (
@@ -1216,7 +1314,11 @@ export function AdminDashboardClient({
                 <input
                   type="text"
                   value={tplLearnerName}
-                  onChange={(e) => setTplLearnerName(e.target.value)}
+                  onChange={(e) => {
+                    setTplLearnerName(e.target.value);
+                    setTplCertCode("CJA-TEMPLATE-PREVIEW");
+                    setTplSavedMsg("");
+                  }}
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-[#0056D2] focus:bg-white"
                 />
               </div>
@@ -1227,7 +1329,11 @@ export function AdminDashboardClient({
                 <input
                   type="text"
                   value={tplTeam}
-                  onChange={(e) => setTplTeam(e.target.value)}
+                  onChange={(e) => {
+                    setTplTeam(e.target.value);
+                    setTplCertCode("CJA-TEMPLATE-PREVIEW");
+                    setTplSavedMsg("");
+                  }}
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-[#0056D2] focus:bg-white"
                 />
               </div>
@@ -1238,7 +1344,11 @@ export function AdminDashboardClient({
                 <input
                   type="text"
                   value={tplIssuedDate}
-                  onChange={(e) => setTplIssuedDate(e.target.value)}
+                  onChange={(e) => {
+                    setTplIssuedDate(e.target.value);
+                    setTplCertCode("CJA-TEMPLATE-PREVIEW");
+                    setTplSavedMsg("");
+                  }}
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-[#0056D2] focus:bg-white"
                 />
               </div>
@@ -1253,10 +1363,90 @@ export function AdminDashboardClient({
                   "Tên khóa học CJ Foods Academy"
                 }
                 issuedDate={tplIssuedDate || new Date().toLocaleDateString("vi-VN")}
-                certCode="CJA-TEMPLATE-PREVIEW"
+                certCode={tplCertCode}
                 score={100}
                 printable={!previewAttempt}
               />
+            </div>
+          </div>
+
+          {/* Saved Issued Certificates Registry */}
+          <div className="rounded-xl border border-slate-200 bg-white shadow-xs print:hidden">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div>
+                <h2 className="text-base font-bold text-[#0F2942]">
+                  Sổ Chứng chỉ đã cấp &amp; Lưu DB ({issuedCerts.length})
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Mỗi chứng chỉ được lưu cố định theo mã QR để tra cứu &amp; xác thực trực tuyến.
+                </p>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th className="px-5 py-3">Mã xác thực</th>
+                    <th className="px-5 py-3">Học viên / Team</th>
+                    <th className="px-5 py-3">Khóa học</th>
+                    <th className="px-5 py-3">Ngày cấp</th>
+                    <th className="px-5 py-3 text-right">Tra cứu QR</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {issuedCerts.map((c) => (
+                    <tr key={c.id} className="hover:bg-slate-50/70">
+                      <td className="px-5 py-3 font-mono text-xs font-bold text-[#0056D2]">
+                        {c.certCode}
+                      </td>
+                      <td className="px-5 py-3">
+                        <p className="font-semibold text-slate-900">{c.learnerName}</p>
+                        <p className="text-xs text-slate-500">{c.team}</p>
+                      </td>
+                      <td className="px-5 py-3 text-xs font-medium text-slate-700 max-w-xs truncate">
+                        {c.courseTitle}
+                      </td>
+                      <td className="px-5 py-3 text-xs text-slate-500">{c.issuedDate}</td>
+                      <td className="px-5 py-3 text-right">
+                        <div className="inline-flex items-center gap-2">
+                          <a
+                            href={`/certificates/${encodeURIComponent(c.certCode)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-[#0056D2] hover:bg-blue-50"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" /> Mở bằng
+                          </a>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await fetch("/api/admin/certificates", {
+                                method: "DELETE",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ id: c.id }),
+                              });
+                              if (res.ok) {
+                                setIssuedCerts((prev) => prev.filter((x) => x.id !== c.id));
+                              }
+                            }}
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            title="Xóa chứng chỉ"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {issuedCerts.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-5 py-6 text-center text-xs text-slate-500">
+                        Chưa có chứng chỉ nào được lưu thủ công vào DB. Hãy bấm &ldquo;Cấp &amp; Lưu bằng vào DB&rdquo; ở trên.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
 
