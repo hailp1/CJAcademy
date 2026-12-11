@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { getCachedCatalog } from "@/lib/catalog";
 import { HeroCarousel } from "@/components/HeroCarousel";
 import {
   Clock,
@@ -47,40 +48,18 @@ export default async function HomePage({
   const q = (params.q || "").trim().toLowerCase();
   const activeCat = params.category || "ALL";
 
-  const [rawCourses, userProgress, userAttempts] = await Promise.all([
-    prisma.course.findMany({
-      where: { isPublished: true },
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        category: true,
-        thumbnailUrl: true,
-        chapters: {
-          orderBy: { orderIndex: "asc" },
-          select: {
-            id: true,
-            lessons: {
-              orderBy: { orderIndex: "asc" },
-              select: {
-                id: true,
-                durationSec: true,
-                videoUrl: true,
-                _count: { select: { attachments: true } },
-              },
-            },
-          },
-        },
-        quizzes: {
-          select: { id: true },
-        },
-      },
-      orderBy: { createdAt: "desc" },
-    }),
+  const [courses, userProgress, userAttempts] = await Promise.all([
+    getCachedCatalog(),
     user
       ? prisma.lessonProgress.findMany({
-          where: { userId: user.id, isCompleted: true },
-          select: { lessonId: true },
+          where: { userId: user.id },
+          select: {
+            lessonId: true,
+            watchedSec: true,
+            isCompleted: true,
+            lastWatchedAt: true,
+          },
+          orderBy: { lastWatchedAt: "desc" },
         })
       : Promise.resolve([]),
     user
@@ -91,22 +70,51 @@ export default async function HomePage({
       : Promise.resolve([]),
   ]);
 
-  // Always prioritize the flagship real-video course first
-  const isFlagship = (c: (typeof rawCourses)[number]) =>
+  const isFlagship = (c: (typeof courses)[number]) =>
     c.slug === "ngay-ban-hang-thanh-cong-nvbh-cj-foods" ||
     c.chapters.some((ch) =>
       ch.lessons.some((l) => l.videoUrl.includes("r2.dev"))
     );
 
-  const courses = [...rawCourses].sort((a, b) => {
-    const aReal = isFlagship(a) ? 1 : 0;
-    const bReal = isFlagship(b) ? 1 : 0;
-    if (aReal !== bReal) return bReal - aReal;
-    return 0;
-  });
-
-  const completedSet = new Set(userProgress.map((p) => p.lessonId));
+  const completedSet = new Set(
+    userProgress.filter((p) => p.isCompleted).map((p) => p.lessonId)
+  );
   const passedQuizSet = new Set(userAttempts.map((a) => a.quizId));
+
+  // Build personalized Resume Lesson from user's most recent in-progress lesson
+  let resumeLesson: {
+    courseSlug: string;
+    courseTitle: string;
+    lessonId: string;
+    lessonTitle: string;
+    watchedSec: number;
+    progressPct: number;
+  } | null = null;
+
+  if (user && userProgress.length > 0) {
+    const latestProgress =
+      userProgress.find((p) => !p.isCompleted) || userProgress[0];
+    if (latestProgress) {
+      for (const c of courses) {
+        const lessons = c.chapters.flatMap((ch) => ch.lessons);
+        const found = lessons.find((l) => l.id === latestProgress.lessonId);
+        if (found) {
+          const done = lessons.filter((l) => completedSet.has(l.id)).length;
+          const pct =
+            lessons.length > 0 ? Math.round((done / lessons.length) * 100) : 0;
+          resumeLesson = {
+            courseSlug: c.slug,
+            courseTitle: c.title,
+            lessonId: found.id,
+            lessonTitle: found.title,
+            watchedSec: latestProgress.watchedSec,
+            progressPct: pct,
+          };
+          break;
+        }
+      }
+    }
+  }
 
   const categories = ["ALL", ...Array.from(new Set(courses.map((c) => c.category)))];
 
@@ -176,6 +184,7 @@ export default async function HomePage({
         user={user ? { name: user.name } : null}
         featuredCourse={featuredCourse}
         tradeCourse={tradeCourse}
+        resumeLesson={resumeLesson}
       />
 
       {/* Coursera "New and popular" 3-Column Equal-Height Pastel-Blue Cards */}

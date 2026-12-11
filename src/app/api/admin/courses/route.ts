@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -152,6 +153,7 @@ export async function POST(req: Request) {
       },
     });
 
+    revalidatePath("/");
     return NextResponse.json({ course });
   } catch (err) {
     console.error("Create course error:", err);
@@ -184,6 +186,7 @@ export async function PATCH(req: Request) {
       data,
     });
 
+    revalidatePath("/");
     return NextResponse.json({ course });
   } catch (err) {
     console.error("Update course error:", err);
@@ -203,6 +206,7 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: "Thiếu ID khoá học" }, { status: 400 });
     }
     await prisma.course.delete({ where: { id: String(id) } });
+    revalidatePath("/");
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("Delete course error:", err);

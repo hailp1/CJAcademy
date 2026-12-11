@@ -7,11 +7,14 @@ export const dynamic = "force-dynamic";
 
 export default async function CourseLearnPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ lesson?: string }>;
 }) {
   const user = await getCurrentUser();
   const { slug } = await params;
+  const { lesson: initialLessonId } = await searchParams;
   const course = await prisma.course.findUnique({
     where: { slug },
     include: {
@@ -57,6 +60,7 @@ export default async function CourseLearnPage({
       course={course}
       initialProgressMap={initialProgressMap}
       passedQuizIds={passedAttempts.map((a) => a.quizId)}
+      initialLessonId={initialLessonId}
     />
   );
 }

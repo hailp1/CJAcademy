@@ -73,16 +73,23 @@ interface CoursePlayerClientProps {
   };
   initialProgressMap: Record<string, { watchedSec: number; isCompleted: boolean }>;
   passedQuizIds: string[];
+  initialLessonId?: string;
 }
 
 export function CoursePlayerClient({
   course,
   initialProgressMap,
   passedQuizIds,
+  initialLessonId,
 }: CoursePlayerClientProps) {
   const allLessons = course.chapters.flatMap((ch) => ch.lessons);
+  const requestedLesson = initialLessonId
+    ? allLessons.find((l) => l.id === initialLessonId)
+    : undefined;
   const firstUnfinished =
-    allLessons.find((l) => !initialProgressMap[l.id]?.isCompleted) || allLessons[0];
+    requestedLesson ||
+    allLessons.find((l) => !initialProgressMap[l.id]?.isCompleted) ||
+    allLessons[0];
 
   const [activeLessonId, setActiveLessonId] = useState<string>(firstUnfinished?.id || "");
   const [progressMap, setProgressMap] = useState(initialProgressMap);

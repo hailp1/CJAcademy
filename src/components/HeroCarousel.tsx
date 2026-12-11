@@ -14,13 +14,34 @@ interface HeroCourseInfo {
   pct: number;
 }
 
+interface ResumeLessonInfo {
+  courseSlug: string;
+  courseTitle: string;
+  lessonId: string;
+  lessonTitle: string;
+  watchedSec: number;
+  progressPct: number;
+}
+
 interface HeroCarouselProps {
   user: { name: string } | null;
   featuredCourse: HeroCourseInfo | null;
   tradeCourse: HeroCourseInfo | null;
+  resumeLesson?: ResumeLessonInfo | null;
 }
 
-export function HeroCarousel({ user, featuredCourse, tradeCourse }: HeroCarouselProps) {
+function formatSec(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+export function HeroCarousel({
+  user,
+  featuredCourse,
+  tradeCourse,
+  resumeLesson,
+}: HeroCarouselProps) {
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   const totalSlides = 2;
@@ -67,24 +88,49 @@ export function HeroCarousel({ user, featuredCourse, tradeCourse }: HeroCarousel
               <div className="relative z-10 max-w-md px-5 pb-6 pt-2 sm:p-9">
                 <h1 className="text-xl font-extrabold leading-[1.2] tracking-tight sm:text-[32px]">
                   {user
-                    ? `Chào ${user.name}, bứt phá cùng CJ Academy`
+                    ? `Chào ${user.name}, tiếp tục học tập`
                     : "Học thực chiến, nâng chuẩn đội ngũ CJ Foods"}
                 </h1>
-                <p className="mt-2 text-xs leading-relaxed text-blue-100 sm:mt-3 sm:text-sm">
-                  {featuredCourse
-                    ? featuredCourse.title
-                    : "Chương trình đào tạo thực địa GT/MT & Trade Marketing chuẩn hóa."}
-                </p>
+                {resumeLesson ? (
+                  <div className="mt-2.5 rounded-lg bg-white/15 px-3.5 py-2.5 backdrop-blur-xs">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-blue-100">
+                      Đang học dở ({resumeLesson.progressPct}%)
+                      {resumeLesson.watchedSec > 5 ? ` • Dừng ở ${formatSec(resumeLesson.watchedSec)}` : ""}
+                    </div>
+                    <div className="mt-0.5 truncate text-xs font-bold text-white sm:text-sm">
+                      {resumeLesson.courseTitle}
+                    </div>
+                    <div className="truncate text-[11px] text-blue-100">
+                      Bài: {resumeLesson.lessonTitle}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs leading-relaxed text-blue-100 sm:mt-3 sm:text-sm">
+                    {featuredCourse
+                      ? featuredCourse.title
+                      : "Chương trình đào tạo thực địa GT/MT & Trade Marketing chuẩn hóa."}
+                  </p>
+                )}
 
-                <div className="mt-4 flex flex-wrap items-center gap-3 sm:mt-6">
-                  {featuredCourse && (
+                <div className="mt-4 flex flex-wrap items-center gap-3 sm:mt-5">
+                  {resumeLesson ? (
                     <Link
-                      href={`/courses/${featuredCourse.slug}/learn`}
+                      href={`/courses/${resumeLesson.courseSlug}/learn?lesson=${resumeLesson.lessonId}`}
                       className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2 text-xs font-bold text-[#0056D2] shadow-xs transition hover:bg-blue-50 sm:px-5 sm:py-2.5 sm:text-sm"
                     >
-                      {featuredCourse.pct > 0 ? "Tiếp tục học" : "Vào học ngay"}
+                      Học tiếp bài đang dở
                       <ArrowRight className="h-4 w-4" />
                     </Link>
+                  ) : (
+                    featuredCourse && (
+                      <Link
+                        href={`/courses/${featuredCourse.slug}/learn`}
+                        className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2 text-xs font-bold text-[#0056D2] shadow-xs transition hover:bg-blue-50 sm:px-5 sm:py-2.5 sm:text-sm"
+                      >
+                        {featuredCourse.pct > 0 ? "Tiếp tục học" : "Vào học ngay"}
+                        <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    )
                   )}
                 </div>
               </div>
