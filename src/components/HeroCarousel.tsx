@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -22,11 +22,24 @@ interface HeroCarouselProps {
 
 export function HeroCarousel({ user, featuredCourse, tradeCourse }: HeroCarouselProps) {
   const [slide, setSlide] = useState(0);
+  const [paused, setPaused] = useState(false);
   const totalSlides = 2;
+
+  useEffect(() => {
+    if (paused) return;
+    const timer = setInterval(() => {
+      setSlide((prev) => (prev + 1) % totalSlides);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [paused, totalSlides]);
 
   return (
     <section className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 sm:pt-6">
-      <div className="relative">
+      <div
+        className="relative"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+      >
         {slide === 0 ? (
           <div className="grid gap-5 lg:grid-cols-12">
             {/* Left Coursera Blue Banner — Smooth Edge-Fade Photo Composition */}
